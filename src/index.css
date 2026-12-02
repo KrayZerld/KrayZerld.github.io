@@ -1,0 +1,147 @@
+@import "tailwindcss";
+
+:root {
+  --astral-bg: #090d18;
+  --astral-ink: #f4f5f9;
+  --astral-muted: #aebad0;
+  --astral-sun: #f5c30a;
+  --font-editorial: "Cormorant Garamond", Georgia, "Times New Roman", serif;
+  --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    background-color: var(--astral-bg);
+    color: var(--astral-ink);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+    overflow-x: hidden;
+  }
+
+  ::selection {
+    background: rgba(245, 195, 10, 0.24);
+    color: #f8fafc;
+  }
+}
+
+.font-editorial {
+  font-family: var(--font-editorial);
+}
+
+/* 4K-ready Astral Dusk fluid mesh nebulae (GPU-composited transform & opacity only) */
+@keyframes astralDriftOne {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+    opacity: 0.9;
+  }
+  50% {
+    transform: translate3d(4vw, 2.5vh, 0) scale(1.08);
+    opacity: 1;
+  }
+}
+
+@keyframes astralDriftTwo {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+    opacity: 0.88;
+  }
+  50% {
+    transform: translate3d(-4vw, -3vh, 0) scale(1.07);
+    opacity: 1;
+  }
+}
+
+@keyframes astralDriftThree {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+    opacity: 0.78;
+  }
+  50% {
+    transform: translate3d(-2.5vw, 3.5vh, 0) scale(0.95);
+    opacity: 0.96;
+  }
+}
+
+@keyframes coronaPulse {
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 0.78;
+  }
+  50% {
+    transform: scale(1.07);
+    opacity: 1;
+  }
+}
+
+.astral-orb-one {
+  animation: astralDriftOne 19s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+.astral-orb-two {
+  animation: astralDriftTwo 23s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+.astral-orb-three {
+  animation: astralDriftThree 27s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+.corona-pulse {
+  animation: coronaPulse 7.5s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+/* Subtle warm-ivory silk metallic sheen for editorial display title */
+.editorial-sheen {
+  background: linear-gradient(
+    180deg,
+    #ffffff 0%,
+    #f6f1e4 52%,
+    #dfd6c3 100%
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* Subtle film grain to prevent gradient banding on 4K displays */
+.astral-grain {
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 240 240' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-size: 240px 240px;
+}
+
+/* Frameless luminous glass surface for hover tooltips */
+.glass-tooltip {
+  background: linear-gradient(
+    150deg,
+    rgba(32, 40, 66, 0.82) 0%,
+    rgba(13, 18, 34, 0.76) 100%
+  );
+  backdrop-filter: blur(22px) saturate(155%);
+  -webkit-backdrop-filter: blur(22px) saturate(155%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.2),
+    0 12px 32px rgba(4, 7, 16, 0.52);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .astral-orb-one,
+  .astral-orb-two,
+  .astral-orb-three,
+  .corona-pulse {
+    animation: none;
+  }
+}
