@@ -5,15 +5,15 @@ Minimalist single-page personal card powered by React, Vite, Tailwind CSS, and M
 ## Quick Start
 
 ```bash
-npm install
-npm run dev
+pnpm install
+pnpm run dev
 ```
 
 ## Build
 
 ```bash
-npm run build
-npm run preview
+pnpm run build
+pnpm run preview
 ```
 
 ## Customization
