@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useRef } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { PROFILE } from '../data/profile';
-import type { ActiveZodiac } from './PlanetaryOrbits';
+import type { ActiveZodiac } from './AstralCanvas';
 
-const HOVER_OPEN_DELAY_MS = 450;
+const HOVER_OPEN_DELAY_MS = 150;
 const HOVER_CLOSE_DELAY_MS = 140;
 
 function PiscesIcon({ className }: { className?: string }) {
@@ -12,7 +12,7 @@ function PiscesIcon({ className }: { className?: string }) {
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
-      strokeWidth={1.7}
+      strokeWidth={1.75}
       strokeLinecap="round"
       strokeLinejoin="round"
       aria-hidden="true"
@@ -31,7 +31,7 @@ function GeminiIcon({ className }: { className?: string }) {
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
-      strokeWidth={1.7}
+      strokeWidth={1.75}
       strokeLinecap="round"
       strokeLinejoin="round"
       aria-hidden="true"
@@ -74,13 +74,13 @@ function ZodiacBadge({
         {active && (
           <motion.span
             role="tooltip"
-            initial={{ opacity: 0, y: 10, scale: 0.97 }}
+            initial={{ opacity: 0, y: 8, scale: 0.97 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 6, scale: 0.97 }}
-            transition={{ duration: 0.42, ease: [0.22, 1, 0.36, 1] }}
-            className="glass-tooltip pointer-events-none absolute bottom-[calc(100%+10px)] left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full px-3 py-1 tracking-[0.05em] text-[#F5C30A]"
+            exit={{ opacity: 0, y: 5, scale: 0.97 }}
+            transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+            className="glass-tooltip pointer-events-none absolute bottom-[calc(100%+12px)] left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full px-3.5 py-1.5 tracking-[0.05em] text-[#F5C30A]"
             style={{
-              fontSize: 'clamp(0.72rem, 0.4vw + 0.56rem, 0.85rem)',
+              fontSize: 'clamp(0.76rem, 0.42vw + 0.56rem, 0.96rem)',
             }}
           >
             {label}
@@ -96,17 +96,22 @@ function ZodiacBadge({
         onBlur={onBlur}
         onClick={onToggle}
         aria-label={`${sign} — ${label}`}
-        className="inline-flex cursor-pointer items-center justify-center rounded-full p-1 transition-all duration-300 outline-none focus-visible:ring-1 focus-visible:ring-[#F5C30A]/60"
+        aria-pressed={active}
+        className={`inline-flex cursor-pointer items-center justify-center rounded-full p-1.5 transition-all duration-300 outline-none hover:bg-white/[0.06] focus-visible:ring-1 focus-visible:ring-[#F5C30A]/60 ${
+          active ? 'bg-[#F5C30A]/12' : 'zodiac-hint bg-white/[0.025]'
+        }`}
         style={{
-          color: active ? '#F5C30A' : 'rgba(226, 232, 240, 0.78)',
-          filter: active ? 'drop-shadow(0 0 8px rgba(245, 195, 10, 0.55))' : 'none',
-          transform: active ? 'translateY(-1px)' : 'translateY(0)',
+          color: active ? '#F5C30A' : 'rgba(226, 234, 248, 0.88)',
+          filter: active
+            ? 'drop-shadow(0 0 10px rgba(245, 195, 10, 0.65))'
+            : 'drop-shadow(0 0 6px rgba(196, 214, 255, 0.22))',
+          transform: active ? 'translateY(-1px) scale(1.06)' : 'translateY(0) scale(1)',
         }}
       >
         {id === 'pisces' ? (
-          <PiscesIcon className="h-[1.15em] w-[1.15em]" />
+          <PiscesIcon className="h-[1.24em] w-[1.24em]" />
         ) : (
-          <GeminiIcon className="h-[1.15em] w-[1.15em]" />
+          <GeminiIcon className="h-[1.24em] w-[1.24em]" />
         )}
       </button>
     </span>
@@ -196,12 +201,12 @@ export function ZodiacFooter({ active, onChange }: ZodiacFooterProps) {
       initial={{ opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.85, delay: 0.45, ease: [0.22, 1, 0.36, 1] }}
-      className="relative z-10 flex items-center justify-center pb-[clamp(1.5rem,3.6vh,3rem)] pt-4 select-none"
+      className="relative z-10 flex items-center justify-center pb-[clamp(1.6rem,3.8vh,3.4rem)] pt-4 select-none"
     >
       <p
-        className="inline-flex items-center gap-[0.42em] font-light tracking-[0.09em] text-[#9AA6BE]/85"
+        className="inline-flex items-center gap-[0.44em] font-light tracking-[0.1em] text-[#B4C0D8]/85"
         style={{
-          fontSize: 'clamp(0.76rem, 0.42vw + 0.58rem, 0.96rem)',
+          fontSize: 'clamp(0.82rem, 0.48vw + 0.58rem, 1.12rem)',
         }}
       >
         <span>{prefix}</span>
@@ -218,7 +223,7 @@ export function ZodiacFooter({ active, onChange }: ZodiacFooterProps) {
           onToggle={() => toggleImmediately('pisces')}
         />
 
-        <span className="font-editorial text-[1.15em] italic text-[#9AA6BE]/70">
+        <span className="font-editorial text-[1.15em] italic text-[#B4C0D8]/75">
           {connector}
         </span>
 

@@ -61,74 +61,77 @@ export function AstralBackdrop() {
         className="absolute inset-0"
         style={{
           background:
-            'radial-gradient(125% 95% at 50% -5%, rgba(36, 48, 92, 0.42) 0%, rgba(9, 13, 24, 0) 64%)',
+            'radial-gradient(125% 92% at 50% -6%, rgba(40, 52, 104, 0.44) 0%, rgba(15, 22, 46, 0.16) 40%, rgba(9, 13, 24, 0) 68%)',
         }}
       />
 
-      {/* Orb 1: Warm Dusk Amber & Rose-Gold Corona bridge (eliminates yellow+blue muddy olive cast) */}
+      {/* Subtle diagonal galactic band aligned with the ecliptic roll (-10.5deg) */}
       <div
-        className="astral-orb-one absolute -top-[14vh] -left-[10vw] h-[64vmax] w-[64vmax] rounded-full mix-blend-screen"
+        className="absolute top-1/2 left-1/2 h-[34vmax] w-[135vmax] -translate-x-1/2 -translate-y-1/2 -rotate-[11deg] mix-blend-screen"
         style={{
           background:
-            'radial-gradient(circle, rgba(248, 184, 62, 0.20) 0%, rgba(214, 102, 58, 0.14) 28%, rgba(138, 52, 104, 0.11) 52%, rgba(9, 13, 24, 0) 74%)',
-          filter: 'blur(42px)',
+            'radial-gradient(ellipse closest-side at 50% 50%, rgba(124, 114, 232, 0.11) 0%, rgba(164, 96, 188, 0.06) 44%, rgba(64, 88, 186, 0.025) 74%, rgba(9, 13, 24, 0) 100%)',
         }}
       />
 
-      {/* Orb 2: Luminous Astral Indigo & Twilight Violet nebula (right / lower-right) */}
+      {/* Orb 1: Upper-left Warm Rose-Amber Nebula (pure rose-violet bridge, zero olive cast) */}
       <div
-        className="astral-orb-two absolute -right-[12vw] -bottom-[20vh] h-[74vmax] w-[74vmax] rounded-full mix-blend-screen"
+        className="astral-orb-one absolute -top-[22vh] -left-[14vw] h-[68vmax] w-[68vmax] mix-blend-screen"
         style={{
           background:
-            'radial-gradient(circle, rgba(106, 110, 248, 0.34) 0%, rgba(139, 92, 246, 0.21) 36%, rgba(59, 130, 246, 0.08) 58%, rgba(9, 13, 24, 0) 74%)',
-          filter: 'blur(46px)',
+            'radial-gradient(circle closest-side, rgba(232, 146, 86, 0.15) 0%, rgba(178, 76, 126, 0.115) 36%, rgba(112, 52, 142, 0.075) 66%, rgba(9, 13, 24, 0) 100%)',
+        }}
+      />
+
+      {/* Orb 2: Lower-right Balanced Astral Indigo & Twilight Violet */}
+      <div
+        className="astral-orb-two absolute -right-[14vw] -bottom-[24vh] h-[74vmax] w-[74vmax] mix-blend-screen"
+        style={{
+          background:
+            'radial-gradient(circle closest-side, rgba(102, 108, 238, 0.24) 0%, rgba(132, 86, 234, 0.14) 46%, rgba(62, 104, 214, 0.055) 74%, rgba(9, 13, 24, 0) 100%)',
         }}
       />
 
       {/* Orb 3: Upper-right Violet Starlight Veil */}
       <div
-        className="astral-orb-three absolute top-[6vh] right-[6vw] h-[52vmax] w-[52vmax] rounded-full mix-blend-screen"
+        className="astral-orb-three absolute top-[2vh] right-[2vw] h-[56vmax] w-[56vmax] mix-blend-screen"
         style={{
           background:
-            'radial-gradient(circle, rgba(168, 85, 247, 0.19) 0%, rgba(99, 102, 241, 0.12) 40%, rgba(9, 13, 24, 0) 72%)',
-          filter: 'blur(44px)',
+            'radial-gradient(circle closest-side, rgba(154, 88, 240, 0.155) 0%, rgba(96, 98, 224, 0.09) 50%, rgba(9, 13, 24, 0) 100%)',
         }}
       />
 
-      {/* Orb 4: Lower-left Pisces Deep Sea-Blue glow */}
+      {/* Orb 4: Lower-left Pisces Deep Indigo-Sapphire glow */}
       <div
-        className="astral-orb-two absolute -bottom-[16vh] left-[4vw] h-[50vmax] w-[50vmax] rounded-full mix-blend-screen"
+        className="astral-orb-two absolute -bottom-[22vh] -left-[4vw] h-[58vmax] w-[58vmax] mix-blend-screen"
         style={{
           background:
-            'radial-gradient(circle, rgba(56, 118, 242, 0.22) 0%, rgba(124, 58, 237, 0.10) 42%, rgba(9, 13, 24, 0) 72%)',
-          filter: 'blur(42px)',
+            'radial-gradient(circle closest-side, rgba(74, 108, 236, 0.185) 0%, rgba(122, 68, 214, 0.11) 52%, rgba(9, 13, 24, 0) 100%)',
         }}
       />
 
       {/* Subtle central warm-indigo ambient lift behind the astrolabe */}
       <div
-        className="absolute top-1/2 left-1/2 h-[44vmax] w-[44vmax] -translate-x-1/2 -translate-y-1/2 rounded-full mix-blend-screen"
+        className="absolute top-1/2 left-1/2 h-[48vmax] w-[48vmax] -translate-x-1/2 -translate-y-1/2 mix-blend-screen"
         style={{
           background:
-            'radial-gradient(circle, rgba(245, 195, 10, 0.075) 0%, rgba(129, 140, 248, 0.07) 42%, rgba(9, 13, 24, 0) 72%)',
-          filter: 'blur(34px)',
+            'radial-gradient(circle closest-side, rgba(245, 195, 10, 0.048) 0%, rgba(146, 128, 238, 0.068) 48%, rgba(9, 13, 24, 0) 100%)',
         }}
       />
 
       {/* Soft damped cursor-following starlight halo (desktop fine pointer only) */}
       {pointerEnabled && (
         <motion.div
-          className="fixed top-0 left-0 rounded-full mix-blend-screen will-change-transform"
+          className="fixed top-0 left-0 mix-blend-screen will-change-transform"
           style={{
-            width: 'clamp(340px, 30vmax, 640px)',
-            height: 'clamp(340px, 30vmax, 640px)',
+            width: 'clamp(360px, 32vmax, 720px)',
+            height: 'clamp(360px, 32vmax, 720px)',
             x: glowX,
             y: glowY,
             translateX: '-50%',
             translateY: '-50%',
             background:
-              'radial-gradient(circle, rgba(250, 204, 72, 0.14) 0%, rgba(168, 85, 247, 0.08) 36%, rgba(9, 13, 24, 0) 70%)',
-            filter: 'blur(26px)',
+              'radial-gradient(circle closest-side, rgba(250, 204, 72, 0.115) 0%, rgba(168, 85, 247, 0.06) 46%, rgba(99, 102, 241, 0.022) 74%, rgba(9, 13, 24, 0) 100%)',
           }}
           animate={{ opacity: pointerVisible ? 1 : 0 }}
           transition={{ duration: 0.55, ease: 'easeOut' }}
@@ -140,7 +143,7 @@ export function AstralBackdrop() {
         className="absolute inset-0"
         style={{
           background:
-            'radial-gradient(88% 88% at 50% 48%, rgba(9, 13, 24, 0) 46%, rgba(4, 7, 15, 0.58) 100%)',
+            'radial-gradient(88% 88% at 50% 48%, rgba(9, 13, 24, 0) 48%, rgba(4, 7, 15, 0.54) 100%)',
         }}
       />
 

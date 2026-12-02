@@ -84,6 +84,16 @@
   }
 }
 
+@keyframes zodiacHint {
+  0%,
+  100% {
+    opacity: 0.78;
+  }
+  50% {
+    opacity: 0.96;
+  }
+}
+
 .astral-orb-one {
   animation: astralDriftOne 19s ease-in-out infinite;
   will-change: transform, opacity;
@@ -104,13 +114,17 @@
   will-change: transform, opacity;
 }
 
+.zodiac-hint {
+  animation: zodiacHint 5.6s ease-in-out infinite;
+}
+
 /* Subtle warm-ivory silk metallic sheen for editorial display title */
 .editorial-sheen {
   background: linear-gradient(
     180deg,
     #ffffff 0%,
-    #f6f1e4 52%,
-    #dfd6c3 100%
+    #f8f3e8 50%,
+    #e5dcc8 100%
   );
   -webkit-background-clip: text;
   background-clip: text;
@@ -141,7 +155,8 @@
   .astral-orb-one,
   .astral-orb-two,
   .astral-orb-three,
-  .corona-pulse {
+  .corona-pulse,
+  .zodiac-hint {
     animation: none;
   }
 }

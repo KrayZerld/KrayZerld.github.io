@@ -1,14 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { Check, Mail } from 'lucide-react';
-import sunEmblem from '../assets/sun-emblem.jpg';
+import sunEmblem from '../assets/sun-emblem.png';
 
 interface SunEmblemProps {
   alt: string;
   email: string;
 }
 
-const HOVER_OPEN_DELAY_MS = 450;
+const HOVER_OPEN_DELAY_MS = 160;
 const HOVER_CLOSE_DELAY_MS = 140;
 
 export function SunEmblem({ alt, email }: SunEmblemProps) {
@@ -97,33 +97,32 @@ export function SunEmblem({ alt, email }: SunEmblemProps) {
 
   return (
     <div
-      data-sun-anchor="true"
       className="relative inline-flex items-center justify-center select-none"
       style={{
-        width: 'clamp(112px, 13.5vmin, 206px)',
-        height: 'clamp(112px, 13.5vmin, 206px)',
+        width: 'clamp(124px, 15.2vmin, 248px)',
+        height: 'clamp(124px, 15.2vmin, 248px)',
       }}
     >
-      {/* Side glass email bubble on sm+/4K with deliberate 450ms hover pause and unhurried 420ms fade */}
+      {/* Side glass email bubble on sm+/4K with responsive hover reveal */}
       <AnimatePresence>
         {showBubble && (
           <motion.div
             key={copied ? 'copied' : 'email'}
             role="status"
             aria-live="polite"
-            initial={{ opacity: 0, y: 10, scale: 0.97 }}
+            initial={{ opacity: 0, y: 8, scale: 0.97 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 6, scale: 0.97 }}
+            exit={{ opacity: 0, y: 5, scale: 0.97 }}
             transition={{
-              duration: copied ? 0.24 : 0.42,
+              duration: copied ? 0.22 : 0.28,
               ease: [0.22, 1, 0.36, 1],
             }}
-            className="glass-tooltip pointer-events-none absolute bottom-[calc(100%+16px)] left-1/2 z-20 -translate-x-1/2 whitespace-nowrap rounded-full px-4 py-2 sm:top-1/2 sm:bottom-auto sm:left-[calc(100%+20px)] sm:translate-x-0 sm:-translate-y-1/2"
+            className="glass-tooltip pointer-events-none absolute bottom-[calc(100%+16px)] left-1/2 z-20 -translate-x-1/2 whitespace-nowrap rounded-full px-4 py-2 sm:top-1/2 sm:bottom-auto sm:left-[calc(100%+22px)] sm:translate-x-0 sm:-translate-y-1/2"
           >
             <span
               className="flex items-center gap-2 tracking-[0.04em]"
               style={{
-                fontSize: 'clamp(0.76rem, 0.42vw + 0.58rem, 0.94rem)',
+                fontSize: 'clamp(0.8rem, 0.44vw + 0.58rem, 1.04rem)',
                 color: copied ? '#F5C30A' : '#EEF2FA',
               }}
             >
@@ -143,14 +142,13 @@ export function SunEmblem({ alt, email }: SunEmblemProps) {
         )}
       </AnimatePresence>
 
-      {/* Wide diffused solar corona melting into the Astral Dusk nebula */}
+      {/* Wide diffused solar corona melting organically into the deep astral sky (zero live blur) */}
       <div
         aria-hidden="true"
-        className="corona-pulse pointer-events-none absolute -inset-[44%] rounded-full mix-blend-screen"
+        className="corona-pulse pointer-events-none absolute -inset-[58%] rounded-full mix-blend-screen"
         style={{
           background:
-            'radial-gradient(circle, rgba(248, 196, 36, 0.28) 0%, rgba(224, 114, 52, 0.11) 38%, rgba(129, 140, 248, 0.06) 62%, rgba(9, 13, 24, 0) 76%)',
-          filter: 'blur(24px)',
+            'radial-gradient(circle closest-side, rgba(248, 198, 42, 0.145) 0%, rgba(232, 146, 56, 0.068) 36%, rgba(164, 96, 188, 0.03) 64%, rgba(9, 13, 24, 0) 100%)',
         }}
       />
 
@@ -160,19 +158,19 @@ export function SunEmblem({ alt, email }: SunEmblemProps) {
           <motion.span
             key={rippleKey}
             aria-hidden="true"
-            initial={{ opacity: 0.65, scale: 0.96 }}
+            initial={{ opacity: 0.72, scale: 0.88 }}
             animate={{ opacity: 0, scale: 1.55 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.9, ease: [0.22, 1, 0.36, 1] }}
-            className="pointer-events-none absolute inset-0 rounded-full"
+            className="pointer-events-none absolute inset-[8%] rounded-full"
             style={{
-              boxShadow: '0 0 0 1.5px rgba(245, 195, 10, 0.55), 0 0 32px rgba(245, 195, 10, 0.35)',
+              boxShadow: '0 0 0 1.5px rgba(245, 195, 10, 0.6), 0 0 36px rgba(245, 195, 10, 0.38)',
             }}
           />
         )}
       </AnimatePresence>
 
-      {/* Interactive circular eclipse medallion (click to copy email) */}
+      {/* Frameless suspended golden Sun Emblem (click to copy email) */}
       <motion.button
         type="button"
         onClick={copyToClipboard}
@@ -181,49 +179,44 @@ export function SunEmblem({ alt, email }: SunEmblemProps) {
         onFocus={handleFocus}
         onBlur={handleBlur}
         aria-label={`${alt} — Copy email address ${email}`}
-        whileHover={{ scale: 1.04 }}
-        whileTap={{ scale: 0.97 }}
-        transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
-        className="group relative h-full w-full cursor-pointer rounded-full outline-none focus-visible:ring-2 focus-visible:ring-[#F5C30A]/60"
+        whileHover={{ scale: 1.045 }}
+        whileTap={{ scale: 0.965 }}
+        transition={{ duration: 0.38, ease: [0.22, 1, 0.36, 1] }}
+        className="group relative flex h-full w-full cursor-pointer items-center justify-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-[#F5C30A]/60"
       >
-        {/* Tight inner eclipse rim glow (soft halo, zero hard border) */}
+        {/* Warm core atmospheric bloom behind the rays (no hard circular edge) */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute -inset-[5%] rounded-full opacity-85 transition-opacity duration-500 group-hover:opacity-100"
+          className="pointer-events-none absolute -inset-[16%] rounded-full opacity-65 mix-blend-screen transition-opacity duration-500 group-hover:opacity-95"
           style={{
             background:
-              'radial-gradient(circle, rgba(245, 195, 10, 0.42) 56%, rgba(245, 195, 10, 0.12) 75%, rgba(9, 13, 24, 0) 100%)',
-            filter: 'blur(9px)',
+              'radial-gradient(circle closest-side, rgba(250, 206, 64, 0.18) 0%, rgba(245, 195, 10, 0.075) 46%, rgba(245, 195, 10, 0.015) 74%, rgba(9, 13, 24, 0) 100%)',
           }}
         />
 
+        {/* Delicate dark nebula cushion behind the inner disc so the rays stay crisp and luminous */}
         <div
-          className="relative h-full w-full overflow-hidden rounded-full bg-[#282222]"
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-[14%] rounded-full"
           style={{
-            boxShadow:
-              '0 24px 64px rgba(4, 7, 16, 0.68), 0 0 42px rgba(245, 195, 10, 0.22), inset 0 0 20px rgba(9, 13, 24, 0.48)',
+            background:
+              'radial-gradient(circle closest-side, rgba(9, 13, 24, 0.48) 0%, rgba(9, 13, 24, 0.22) 64%, rgba(9, 13, 24, 0) 100%)',
           }}
-        >
-          <img
-            src={sunEmblem}
-            alt={alt}
-            width={720}
-            height={720}
-            decoding="async"
-            draggable={false}
-            className="block h-full w-full scale-[1.02] object-cover transition-transform duration-700 ease-out group-hover:scale-[1.055]"
-          />
+        />
 
-          {/* Soft radial rim feathering so the warm charcoal edge blends seamlessly */}
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-0 rounded-full"
-            style={{
-              background:
-                'radial-gradient(circle, rgba(9, 13, 24, 0) 68%, rgba(9, 13, 24, 0.48) 100%)',
-            }}
-          />
-        </div>
+        <img
+          src={sunEmblem}
+          alt={alt}
+          width={720}
+          height={720}
+          decoding="async"
+          draggable={false}
+          className="relative block h-full w-full object-contain transition-transform duration-700 ease-out group-hover:scale-[1.03]"
+          style={{
+            filter:
+              'drop-shadow(0 0 12px rgba(245, 195, 10, 0.2)) drop-shadow(0 10px 26px rgba(4, 7, 16, 0.54))',
+          }}
+        />
       </motion.button>
     </div>
   );
