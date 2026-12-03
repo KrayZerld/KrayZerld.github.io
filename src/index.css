@@ -1,12 +1,19 @@
 @import "tailwindcss";
 
 :root {
-  --astral-bg: #090d18;
-  --astral-ink: #f4f5f9;
-  --astral-muted: #aebad0;
-  --astral-sun: #f5c30a;
-  --font-editorial: "Cormorant Garamond", Georgia, "Times New Roman", serif;
+  --bp-bg: #08152c;
+  --bp-bg-deep: #040b19;
+  --bp-bg-wash: #112a54;
+  --bp-ink: #eef3fb;
+  --bp-ink-soft: rgba(238, 243, 251, 0.68);
+  --bp-line: rgba(238, 243, 251, 0.14);
+  --bp-line-strong: rgba(238, 243, 251, 0.34);
+  --bp-grid: rgba(238, 243, 251, 0.055);
+  --bp-sun: #f5c30a;
+  --bp-cyan: #7ec8ff;
+  --font-editorial: Georgia, "Palatino Linotype", "Book Antiqua", "Times New Roman", serif;
   --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "Cascadia Code", Consolas, monospace;
 }
 
 @layer base {
@@ -16,8 +23,8 @@
     height: 100%;
     margin: 0;
     padding: 0;
-    background-color: var(--astral-bg);
-    color: var(--astral-ink);
+    background-color: var(--bp-bg);
+    color: var(--bp-ink);
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
@@ -26,7 +33,7 @@
   }
 
   ::selection {
-    background: rgba(245, 195, 10, 0.24);
+    background: rgba(245, 195, 10, 0.28);
     color: #f8fafc;
   }
 }
@@ -35,128 +42,94 @@
   font-family: var(--font-editorial);
 }
 
-/* 4K-ready Astral Dusk fluid mesh nebulae (GPU-composited transform & opacity only) */
-@keyframes astralDriftOne {
-  0%,
-  100% {
-    transform: translate3d(0, 0, 0) scale(1);
-    opacity: 0.9;
-  }
-  50% {
-    transform: translate3d(4vw, 2.5vh, 0) scale(1.08);
-    opacity: 1;
-  }
+.font-mono-tech {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
 }
 
-@keyframes astralDriftTwo {
-  0%,
-  100% {
-    transform: translate3d(0, 0, 0) scale(1);
-    opacity: 0.88;
-  }
-  50% {
-    transform: translate3d(-4vw, -3vh, 0) scale(1.07);
-    opacity: 1;
-  }
-}
-
-@keyframes astralDriftThree {
-  0%,
-  100% {
-    transform: translate3d(0, 0, 0) scale(1);
-    opacity: 0.78;
-  }
-  50% {
-    transform: translate3d(-2.5vw, 3.5vh, 0) scale(0.95);
-    opacity: 0.96;
-  }
-}
-
-@keyframes coronaPulse {
-  0%,
-  100% {
-    transform: scale(1);
-    opacity: 0.78;
-  }
-  50% {
-    transform: scale(1.07);
-    opacity: 1;
-  }
-}
-
-@keyframes zodiacHint {
-  0%,
-  100% {
-    opacity: 0.78;
-  }
-  50% {
-    opacity: 0.96;
-  }
-}
-
-.astral-orb-one {
-  animation: astralDriftOne 19s ease-in-out infinite;
-  will-change: transform, opacity;
-}
-
-.astral-orb-two {
-  animation: astralDriftTwo 23s ease-in-out infinite;
-  will-change: transform, opacity;
-}
-
-.astral-orb-three {
-  animation: astralDriftThree 27s ease-in-out infinite;
-  will-change: transform, opacity;
-}
-
-.corona-pulse {
-  animation: coronaPulse 7.5s ease-in-out infinite;
-  will-change: transform, opacity;
-}
-
-.zodiac-hint {
-  animation: zodiacHint 5.6s ease-in-out infinite;
-}
-
-/* Subtle warm-ivory silk metallic sheen for editorial display title */
-.editorial-sheen {
-  background: linear-gradient(
-    180deg,
-    #ffffff 0%,
-    #f8f3e8 50%,
-    #e5dcc8 100%
+/* Midnight Cyanotype exposure wash */
+.bp-stage-bg {
+  background: radial-gradient(
+    112% 86% at 64% 40%,
+    var(--bp-bg-wash) 0%,
+    var(--bp-bg) 52%,
+    var(--bp-bg-deep) 100%
   );
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
 }
 
-/* Subtle film grain to prevent gradient banding on 4K displays */
-.astral-grain {
-  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 240 240' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+/* Standard dual-scale cyanotype drafting grid (28px minor / 140px major) */
+.bp-grid-layer {
+  background-image:
+    linear-gradient(to right, var(--bp-grid) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--bp-grid) 1px, transparent 1px),
+    linear-gradient(to right, var(--bp-line) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--bp-line) 1px, transparent 1px);
+  background-size:
+    28px 28px,
+    28px 28px,
+    140px 140px,
+    140px 140px;
+  background-position: center center;
+}
+
+/* Fine cyanotype paper fiber grain to prevent banding on 4K displays */
+.bp-grain {
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 240 240' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.86' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
   background-size: 240px 240px;
 }
 
-/* Frameless luminous glass surface for hover tooltips */
-.glass-tooltip {
-  background: linear-gradient(
-    150deg,
-    rgba(32, 40, 66, 0.82) 0%,
-    rgba(13, 18, 34, 0.76) 100%
-  );
-  backdrop-filter: blur(22px) saturate(155%);
-  -webkit-backdrop-filter: blur(22px) saturate(155%);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.2),
-    0 12px 32px rgba(4, 7, 16, 0.52);
+/* Crisp blueprint architectural surface for tooltips & callouts */
+.bp-callout {
+  background: rgba(6, 17, 38, 0.92);
+  border: 1px solid var(--bp-sun);
+  box-shadow: 0 12px 30px rgba(3, 9, 22, 0.56);
+}
+
+.bp-zodiac-btn {
+  border: 1px solid var(--bp-line-strong);
+  background: rgba(6, 17, 38, 0.48);
+  color: var(--bp-ink-soft);
+  transition:
+    border-color 220ms ease,
+    color 220ms ease,
+    background-color 220ms ease,
+    transform 220ms ease;
+}
+
+.bp-zodiac-btn:hover {
+  border-color: var(--bp-ink);
+  color: var(--bp-ink);
+  background: rgba(238, 243, 251, 0.08);
+}
+
+.bp-zodiac-btn[data-active="true"] {
+  border-color: var(--bp-sun);
+  color: var(--bp-sun);
+  background: rgba(245, 195, 10, 0.12);
+}
+
+.bp-zodiac-btn[data-zodiac="pisces"][data-active="true"] {
+  border-color: var(--bp-cyan);
+  color: var(--bp-cyan);
+  background: rgba(108, 184, 246, 0.14);
+}
+
+@keyframes slowCompassSpin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.compass-ring {
+  animation: slowCompassSpin 84s linear infinite;
+  will-change: transform;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .astral-orb-one,
-  .astral-orb-two,
-  .astral-orb-three,
-  .corona-pulse,
-  .zodiac-hint {
+  .compass-ring {
     animation: none;
   }
 }

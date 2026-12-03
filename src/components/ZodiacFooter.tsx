@@ -1,9 +1,9 @@
-import { useCallback, useEffect, useRef } from 'react';
+import { useCallback, useEffect, useRef, type RefObject } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { PROFILE } from '../data/profile';
 import type { ActiveZodiac } from './AstralCanvas';
 
-const HOVER_OPEN_DELAY_MS = 150;
+const HOVER_OPEN_DELAY_MS = 140;
 const HOVER_CLOSE_DELAY_MS = 140;
 
 function PiscesIcon({ className }: { className?: string }) {
@@ -12,7 +12,7 @@ function PiscesIcon({ className }: { className?: string }) {
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
-      strokeWidth={1.75}
+      strokeWidth={1.85}
       strokeLinecap="round"
       strokeLinejoin="round"
       aria-hidden="true"
@@ -31,7 +31,7 @@ function GeminiIcon({ className }: { className?: string }) {
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
-      strokeWidth={1.75}
+      strokeWidth={1.85}
       strokeLinecap="round"
       strokeLinejoin="round"
       aria-hidden="true"
@@ -68,28 +68,52 @@ function ZodiacBadge({
   onBlur,
   onToggle,
 }: ZodiacBadgeProps) {
+  const accentColor = id === 'pisces' ? 'var(--bp-cyan)' : 'var(--bp-sun)';
+
   return (
     <span className="relative inline-flex items-center justify-center">
       <AnimatePresence>
         {active && (
           <motion.span
             role="tooltip"
-            initial={{ opacity: 0, y: 8, scale: 0.97 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 5, scale: 0.97 }}
-            transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
-            className="glass-tooltip pointer-events-none absolute bottom-[calc(100%+12px)] left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full px-3.5 py-1.5 tracking-[0.05em] text-[#F5C30A]"
-            style={{
-              fontSize: 'clamp(0.76rem, 0.42vw + 0.56rem, 0.96rem)',
-            }}
+            initial={{ opacity: 0, x: -5, y: 5 }}
+            animate={{ opacity: 1, x: 0, y: 0 }}
+            exit={{ opacity: 0, x: -3, y: 3 }}
+            transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+            className="pointer-events-none absolute bottom-[calc(100%+12px)] left-[78%] z-30 flex items-start"
           >
-            {label}
+            {/* 45° Blueprint Diagonal Leader Line & Anchor Square */}
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 22 22"
+              className="mt-[7px] h-[1.45em] w-[1.45em] shrink-0"
+            >
+              <rect x="1" y="18.5" width="2.5" height="2.5" fill={accentColor} />
+              <polyline
+                points="2.25,19.75 15,7 22,7"
+                fill="none"
+                stroke={accentColor}
+                strokeWidth="1"
+              />
+            </svg>
+            <span
+              className="bp-callout -ml-px px-3 py-1 font-mono-tech tracking-[0.08em] whitespace-nowrap"
+              style={{
+                borderColor: accentColor,
+                color: accentColor,
+                fontSize: 'clamp(0.75rem, 0.24vw + 0.56rem, 0.92rem)',
+              }}
+            >
+              {label}
+            </span>
           </motion.span>
         )}
       </AnimatePresence>
 
       <button
         type="button"
+        data-zodiac={id}
+        data-active={active ? 'true' : 'false'}
         onMouseEnter={onMouseEnter}
         onMouseLeave={onMouseLeave}
         onFocus={onFocus}
@@ -97,21 +121,12 @@ function ZodiacBadge({
         onClick={onToggle}
         aria-label={`${sign} — ${label}`}
         aria-pressed={active}
-        className={`inline-flex cursor-pointer items-center justify-center rounded-full p-1.5 transition-all duration-300 outline-none hover:bg-white/[0.06] focus-visible:ring-1 focus-visible:ring-[#F5C30A]/60 ${
-          active ? 'bg-[#F5C30A]/12' : 'zodiac-hint bg-white/[0.025]'
-        }`}
-        style={{
-          color: active ? '#F5C30A' : 'rgba(226, 234, 248, 0.88)',
-          filter: active
-            ? 'drop-shadow(0 0 10px rgba(245, 195, 10, 0.65))'
-            : 'drop-shadow(0 0 6px rgba(196, 214, 255, 0.22))',
-          transform: active ? 'translateY(-1px) scale(1.06)' : 'translateY(0) scale(1)',
-        }}
+        className="bp-zodiac-btn inline-flex cursor-pointer items-center justify-center px-[0.6em] py-[0.38em] outline-none focus-visible:ring-1 focus-visible:ring-[var(--bp-sun)]"
       >
         {id === 'pisces' ? (
-          <PiscesIcon className="h-[1.24em] w-[1.24em]" />
+          <PiscesIcon className="h-[1.18em] w-[1.18em]" />
         ) : (
-          <GeminiIcon className="h-[1.24em] w-[1.24em]" />
+          <GeminiIcon className="h-[1.18em] w-[1.18em]" />
         )}
       </button>
     </span>
@@ -121,9 +136,18 @@ function ZodiacBadge({
 interface ZodiacFooterProps {
   active: ActiveZodiac;
   onChange: (next: ActiveZodiac) => void;
+  telemetryRef: RefObject<HTMLSpanElement | null>;
+  azRef: RefObject<HTMLSpanElement | null>;
+  radRef: RefObject<HTMLSpanElement | null>;
 }
 
-export function ZodiacFooter({ active, onChange }: ZodiacFooterProps) {
+export function ZodiacFooter({
+  active,
+  onChange,
+  telemetryRef,
+  azRef,
+  radRef,
+}: ZodiacFooterProps) {
   const footerRef = useRef<HTMLElement>(null);
   const openTimerRef = useRef<number | null>(null);
   const closeTimerRef = useRef<number | null>(null);
@@ -200,16 +224,25 @@ export function ZodiacFooter({ active, onChange }: ZodiacFooterProps) {
       ref={footerRef}
       initial={{ opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.85, delay: 0.45, ease: [0.22, 1, 0.36, 1] }}
-      className="relative z-10 flex items-center justify-center pb-[clamp(1.6rem,3.8vh,3.4rem)] pt-4 select-none"
+      transition={{ duration: 0.75, delay: 0.36, ease: [0.22, 1, 0.36, 1] }}
+      className="relative z-20 grid grid-cols-1 items-center gap-3 px-8 pb-8 pt-4 select-none sm:px-12 sm:pb-10 md:grid-cols-[1fr_auto_1fr] md:px-14 md:pb-11"
+      style={{
+        fontSize: 'clamp(0.75rem, 0.28vw + 0.56rem, 0.96rem)',
+      }}
     >
-      <p
-        className="inline-flex items-center gap-[0.44em] font-light tracking-[0.1em] text-[#B4C0D8]/85"
-        style={{
-          fontSize: 'clamp(0.82rem, 0.48vw + 0.58rem, 1.12rem)',
-        }}
-      >
-        <span>{prefix}</span>
+      {/* Bottom-Left: Live Orbital Ephemeris Readout */}
+      <div className="hidden items-center gap-2.5 overflow-hidden font-mono-tech tracking-[0.08em] text-[var(--bp-ink-soft)] md:flex">
+        <span className="shrink-0 border border-[var(--bp-line)] px-1.5 py-0.5 text-[var(--bp-cyan)]">
+          SYS
+        </span>
+        <span ref={telemetryRef} className="truncate">
+          WHERE STARS BEGIN TO DANCE
+        </span>
+      </div>
+
+      {/* Bottom-Center: Powered By ♓ & ♊ (hover/click easter egg tooltips) */}
+      <div className="flex items-center justify-center gap-2 font-mono-tech tracking-[0.12em] text-[var(--bp-ink-soft)]">
+        <span className="uppercase">{prefix}</span>
 
         <ZodiacBadge
           id="pisces"
@@ -223,7 +256,7 @@ export function ZodiacFooter({ active, onChange }: ZodiacFooterProps) {
           onToggle={() => toggleImmediately('pisces')}
         />
 
-        <span className="font-editorial text-[1.15em] italic text-[#B4C0D8]/75">
+        <span className="font-editorial text-[1.15em] italic text-[var(--bp-ink-soft)]">
           {connector}
         </span>
 
@@ -238,7 +271,20 @@ export function ZodiacFooter({ active, onChange }: ZodiacFooterProps) {
           onBlur={closeImmediately}
           onToggle={() => toggleImmediately('gemini')}
         />
-      </p>
+      </div>
+
+      {/* Bottom-Right: Live Polar Cursor Coordinates relative to Solar Origin */}
+      <div className="hidden items-center justify-end gap-2 font-mono-tech tracking-[0.08em] text-[var(--bp-ink-soft)] md:flex">
+        <span>AZ</span>
+        <span ref={azRef} className="text-[var(--bp-ink)]">
+          000.0°
+        </span>
+        <span className="opacity-35">|</span>
+        <span>R</span>
+        <span ref={radRef} className="text-[var(--bp-ink)]">
+          0.00 AU
+        </span>
+      </div>
     </motion.footer>
   );
 }

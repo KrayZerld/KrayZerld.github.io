@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
-import { Check, Mail } from 'lucide-react';
+import { Check } from 'lucide-react';
 import sunEmblem from '../assets/sun-emblem.png';
 
 interface SunEmblemProps {
@@ -8,11 +8,11 @@ interface SunEmblemProps {
   email: string;
 }
 
-const HOVER_OPEN_DELAY_MS = 160;
+const HOVER_OPEN_DELAY_MS = 140;
 const HOVER_CLOSE_DELAY_MS = 140;
 
 export function SunEmblem({ alt, email }: SunEmblemProps) {
-  const [bubbleOpen, setBubbleOpen] = useState(false);
+  const [calloutOpen, setCalloutOpen] = useState(false);
   const [copied, setCopied] = useState(false);
   const [rippleKey, setRippleKey] = useState(0);
 
@@ -20,7 +20,7 @@ export function SunEmblem({ alt, email }: SunEmblemProps) {
   const closeTimerRef = useRef<number | null>(null);
   const copiedTimerRef = useRef<number | null>(null);
 
-  const showBubble = bubbleOpen || copied;
+  const showCallout = calloutOpen || copied;
 
   const clearHoverTimers = useCallback(() => {
     if (openTimerRef.current !== null) {
@@ -36,7 +36,7 @@ export function SunEmblem({ alt, email }: SunEmblemProps) {
   const handleMouseEnter = useCallback(() => {
     clearHoverTimers();
     openTimerRef.current = window.setTimeout(() => {
-      setBubbleOpen(true);
+      setCalloutOpen(true);
       openTimerRef.current = null;
     }, HOVER_OPEN_DELAY_MS);
   }, [clearHoverTimers]);
@@ -44,19 +44,19 @@ export function SunEmblem({ alt, email }: SunEmblemProps) {
   const handleMouseLeave = useCallback(() => {
     clearHoverTimers();
     closeTimerRef.current = window.setTimeout(() => {
-      setBubbleOpen(false);
+      setCalloutOpen(false);
       closeTimerRef.current = null;
     }, HOVER_CLOSE_DELAY_MS);
   }, [clearHoverTimers]);
 
   const handleFocus = useCallback(() => {
     clearHoverTimers();
-    setBubbleOpen(true);
+    setCalloutOpen(true);
   }, [clearHoverTimers]);
 
   const handleBlur = useCallback(() => {
     clearHoverTimers();
-    setBubbleOpen(false);
+    setCalloutOpen(false);
   }, [clearHoverTimers]);
 
   const copyToClipboard = useCallback(async () => {
@@ -99,78 +99,119 @@ export function SunEmblem({ alt, email }: SunEmblemProps) {
     <div
       className="relative inline-flex items-center justify-center select-none"
       style={{
-        width: 'clamp(124px, 15.2vmin, 248px)',
-        height: 'clamp(124px, 15.2vmin, 248px)',
+        width: 'clamp(138px, 18.5vmin, 272px)',
+        height: 'clamp(138px, 18.5vmin, 272px)',
       }}
     >
-      {/* Side glass email bubble on sm+/4K with responsive hover reveal */}
+      {/* Slowly rotating cyanotype azimuth compass ring */}
+      <svg
+        aria-hidden="true"
+        viewBox="0 0 260 260"
+        className="compass-ring pointer-events-none absolute -inset-[22%] h-[144%] w-[144%]"
+      >
+        <circle
+          cx="130"
+          cy="130"
+          r="116"
+          fill="none"
+          stroke="rgba(238, 243, 251, 0.32)"
+          strokeWidth="0.95"
+          strokeDasharray="3 5"
+        />
+        <circle
+          cx="130"
+          cy="130"
+          r="102"
+          fill="none"
+          stroke="rgba(245, 195, 10, 0.48)"
+          strokeWidth="0.9"
+        />
+        {/* Cardinal white ticks */}
+        <g stroke="rgba(238, 243, 251, 0.68)" strokeWidth="1.05">
+          <line x1="130" y1="6" x2="130" y2="16" />
+          <line x1="130" y1="244" x2="130" y2="254" />
+          <line x1="6" y1="130" x2="16" y2="130" />
+          <line x1="244" y1="130" x2="254" y2="130" />
+        </g>
+        {/* Diagonal solar-yellow ticks */}
+        <g stroke="rgba(245, 195, 10, 0.72)" strokeWidth="1">
+          <line x1="212" y1="48" x2="218" y2="42" />
+          <line x1="48" y1="212" x2="42" y2="218" />
+          <line x1="48" y1="48" x2="42" y2="42" />
+          <line x1="212" y1="212" x2="218" y2="218" />
+        </g>
+      </svg>
+
+      {/* Architectural 45° CAD Callout cleanly outside the upper-right compass ring */}
       <AnimatePresence>
-        {showBubble && (
+        {showCallout && (
           <motion.div
             key={copied ? 'copied' : 'email'}
             role="status"
             aria-live="polite"
-            initial={{ opacity: 0, y: 8, scale: 0.97 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 5, scale: 0.97 }}
+            initial={{ opacity: 0, x: -6, y: 6 }}
+            animate={{ opacity: 1, x: 0, y: 0 }}
+            exit={{ opacity: 0, x: -4, y: 4 }}
             transition={{
-              duration: copied ? 0.22 : 0.28,
+              duration: copied ? 0.2 : 0.24,
               ease: [0.22, 1, 0.36, 1],
             }}
-            className="glass-tooltip pointer-events-none absolute bottom-[calc(100%+16px)] left-1/2 z-20 -translate-x-1/2 whitespace-nowrap rounded-full px-4 py-2 sm:top-1/2 sm:bottom-auto sm:left-[calc(100%+22px)] sm:translate-x-0 sm:-translate-y-1/2"
+            className="pointer-events-none absolute bottom-[114%] left-1/2 z-30 flex -translate-x-[30%] items-start sm:bottom-[112%] sm:left-[74%] sm:translate-x-0"
           >
-            <span
-              className="flex items-center gap-2 tracking-[0.04em]"
+            {/* 45° Blueprint Diagonal Leader Line & Anchor Square */}
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 28 28"
+              className="mt-[9px] h-7 w-7 shrink-0"
+            >
+              <rect x="1.5" y="23.5" width="3" height="3" fill="var(--bp-sun)" />
+              <polyline
+                points="3,25 21,7 28,7"
+                fill="none"
+                stroke="var(--bp-sun)"
+                strokeWidth="1"
+              />
+            </svg>
+
+            <div
+              className="bp-callout -ml-px px-3.5 py-1.5 font-mono-tech tracking-[0.06em] whitespace-nowrap"
               style={{
-                fontSize: 'clamp(0.8rem, 0.44vw + 0.58rem, 1.04rem)',
-                color: copied ? '#F5C30A' : '#EEF2FA',
+                fontSize: 'clamp(0.75rem, 0.24vw + 0.58rem, 0.94rem)',
               }}
             >
               {copied ? (
-                <>
-                  <Check className="h-[1.05em] w-[1.05em] shrink-0 text-[#F5C30A]" strokeWidth={2} />
-                  <span>Copied</span>
-                </>
+                <span className="inline-flex items-center gap-1.5 text-[var(--bp-sun)]">
+                  <Check className="h-[1em] w-[1em] shrink-0" strokeWidth={2.2} />
+                  <span>COPIED</span>
+                  <span className="text-[var(--bp-ink-soft)]">{email}</span>
+                </span>
               ) : (
-                <>
-                  <Mail className="h-[1.05em] w-[1.05em] shrink-0 text-[#F5C30A]/85" strokeWidth={1.65} />
-                  <span>{email}</span>
-                </>
+                <span className="text-[var(--bp-ink)]">
+                  <span className="text-[var(--bp-sun)]">MAIL // </span>
+                  {email}
+                </span>
               )}
-            </span>
+            </div>
           </motion.div>
         )}
       </AnimatePresence>
 
-      {/* Wide diffused solar corona melting organically into the deep astral sky (zero live blur) */}
-      <div
-        aria-hidden="true"
-        className="corona-pulse pointer-events-none absolute -inset-[58%] rounded-full mix-blend-screen"
-        style={{
-          background:
-            'radial-gradient(circle closest-side, rgba(248, 198, 42, 0.145) 0%, rgba(232, 146, 56, 0.068) 36%, rgba(164, 96, 188, 0.03) 64%, rgba(9, 13, 24, 0) 100%)',
-        }}
-      />
-
-      {/* Subtle golden pulse ripple on copy */}
+      {/* Crisp expanding blueprint circle ripple on copy */}
       <AnimatePresence>
         {rippleKey > 0 && (
           <motion.span
             key={rippleKey}
             aria-hidden="true"
-            initial={{ opacity: 0.72, scale: 0.88 }}
-            animate={{ opacity: 0, scale: 1.55 }}
+            initial={{ opacity: 0.85, scale: 0.92 }}
+            animate={{ opacity: 0, scale: 1.62 }}
             exit={{ opacity: 0 }}
-            transition={{ duration: 0.9, ease: [0.22, 1, 0.36, 1] }}
-            className="pointer-events-none absolute inset-[8%] rounded-full"
-            style={{
-              boxShadow: '0 0 0 1.5px rgba(245, 195, 10, 0.6), 0 0 36px rgba(245, 195, 10, 0.38)',
-            }}
+            transition={{ duration: 0.85, ease: [0.22, 1, 0.36, 1] }}
+            className="pointer-events-none absolute inset-[4%] rounded-full border border-[var(--bp-sun)]"
           />
         )}
       </AnimatePresence>
 
-      {/* Frameless suspended golden Sun Emblem (click to copy email) */}
+      {/* Interactive Solar Emblem (click to copy email) */}
       <motion.button
         type="button"
         onClick={copyToClipboard}
@@ -179,28 +220,18 @@ export function SunEmblem({ alt, email }: SunEmblemProps) {
         onFocus={handleFocus}
         onBlur={handleBlur}
         aria-label={`${alt} — Copy email address ${email}`}
-        whileHover={{ scale: 1.045 }}
+        whileHover={{ scale: 1.04 }}
         whileTap={{ scale: 0.965 }}
-        transition={{ duration: 0.38, ease: [0.22, 1, 0.36, 1] }}
-        className="group relative flex h-full w-full cursor-pointer items-center justify-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-[#F5C30A]/60"
+        transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
+        className="group relative flex h-full w-full cursor-pointer items-center justify-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-[var(--bp-sun)]"
       >
-        {/* Warm core atmospheric bloom behind the rays (no hard circular edge) */}
+        {/* Subtle photographic solar exposure lift */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute -inset-[16%] rounded-full opacity-65 mix-blend-screen transition-opacity duration-500 group-hover:opacity-95"
+          className="pointer-events-none absolute -inset-[14%] rounded-full opacity-45 transition-opacity duration-300 group-hover:opacity-80"
           style={{
             background:
-              'radial-gradient(circle closest-side, rgba(250, 206, 64, 0.18) 0%, rgba(245, 195, 10, 0.075) 46%, rgba(245, 195, 10, 0.015) 74%, rgba(9, 13, 24, 0) 100%)',
-          }}
-        />
-
-        {/* Delicate dark nebula cushion behind the inner disc so the rays stay crisp and luminous */}
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-[14%] rounded-full"
-          style={{
-            background:
-              'radial-gradient(circle closest-side, rgba(9, 13, 24, 0.48) 0%, rgba(9, 13, 24, 0.22) 64%, rgba(9, 13, 24, 0) 100%)',
+              'radial-gradient(circle closest-side, rgba(245, 195, 10, 0.22) 0%, rgba(245, 195, 10, 0.05) 50%, rgba(8, 21, 44, 0) 76%)',
           }}
         />
 
@@ -211,10 +242,9 @@ export function SunEmblem({ alt, email }: SunEmblemProps) {
           height={720}
           decoding="async"
           draggable={false}
-          className="relative block h-full w-full object-contain transition-transform duration-700 ease-out group-hover:scale-[1.03]"
+          className="relative block h-full w-full object-contain transition-transform duration-500 ease-out group-hover:scale-[1.025]"
           style={{
-            filter:
-              'drop-shadow(0 0 12px rgba(245, 195, 10, 0.2)) drop-shadow(0 10px 26px rgba(4, 7, 16, 0.54))',
+            filter: 'drop-shadow(0 12px 26px rgba(3, 9, 22, 0.5))',
           }}
         />
       </motion.button>

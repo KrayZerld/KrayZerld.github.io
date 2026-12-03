@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { motion } from 'motion/react';
 import { AstralBackdrop } from './components/AstralBackdrop';
 import { AstralCanvas, type ActiveZodiac } from './components/AstralCanvas';
@@ -10,90 +10,113 @@ const EASE = [0.22, 1, 0.36, 1] as const;
 
 export function App() {
   const [activeZodiac, setActiveZodiac] = useState<ActiveZodiac>(null);
+  const telemetryRef = useRef<HTMLSpanElement>(null);
+  const azRef = useRef<HTMLSpanElement>(null);
+  const radRef = useRef<HTMLSpanElement>(null);
 
   return (
     <div className="relative flex min-h-dvh w-full flex-col justify-between overflow-hidden">
       <AstralBackdrop />
-      <AstralCanvas highlighted={activeZodiac} />
+      <AstralCanvas
+        highlighted={activeZodiac}
+        telemetryRef={telemetryRef}
+        azRef={azRef}
+        radRef={radRef}
+      />
 
-      {/* Balanced top breathing spacer for optical centering across mobile to 4K */}
-      <div aria-hidden="true" className="h-[clamp(1.5rem,4vh,3.5rem)] shrink-0" />
+      {/* Top Swiss Plate Index (Top-Right intentionally open whitespace) */}
+      <motion.header
+        initial={{ opacity: 0, y: -8 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.75, ease: EASE }}
+        className="relative z-20 flex items-center justify-between px-8 pt-8 select-none sm:px-12 sm:pt-10 md:px-14 md:pt-11"
+        style={{
+          fontSize: 'clamp(0.75rem, 0.28vw + 0.56rem, 0.96rem)',
+        }}
+      >
+        <div className="flex items-center gap-3 font-mono-tech tracking-[0.14em] text-[var(--bp-ink-soft)]">
+          <span aria-hidden="true" className="inline-block h-[0.65em] w-[0.65em] bg-[var(--bp-sun)]" />
+          <span className="font-medium text-[var(--bp-ink)]">PLATE 01</span>
+          <span aria-hidden="true" className="hidden opacity-40 sm:inline">
+            /
+          </span>
+          <span className="hidden sm:inline">KRAYZERLD.GITHUB.IO</span>
+        </div>
+      </motion.header>
 
-      {/* Center frameless editorial identity axis */}
-      <main className="relative z-10 flex flex-1 flex-col items-center justify-center px-6 text-center select-none">
-        <div className="flex flex-col items-center">
-          {/* Static anchor wrapper so Keplerian focus locks cleanly without entrance-animation offset */}
-          <div data-sun-anchor="true" className="inline-flex items-center justify-center">
-            <motion.div
-              initial={{ opacity: 0, scale: 0.92, y: 12 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              transition={{ duration: 0.95, ease: EASE }}
-            >
-              <SunEmblem alt={PROFILE.name} email={PROFILE.email} />
-            </motion.div>
+      {/* Main Swiss Asymmetric Poster Composition */}
+      <main className="relative z-10 flex flex-1 items-center justify-center px-8 sm:px-12 md:px-16 select-none">
+        <div className="grid w-full max-w-[min(1440px,86vw)] grid-cols-1 items-center gap-10 md:grid-cols-[minmax(0,1.28fr)_minmax(0,0.72fr)] md:gap-[clamp(2.5rem,5vw,6rem)]">
+          {/* Solar Focus Column (top on mobile, right on desktop) */}
+          <div className="flex justify-center md:order-2">
+            {/* Static anchor wrapper so Keplerian focus locks cleanly without entrance-animation offset */}
+            <div data-sun-anchor="true" className="inline-flex items-center justify-center">
+              <motion.div
+                initial={{ opacity: 0, scale: 0.94 }}
+                animate={{ opacity: 1, scale: 1 }}
+                transition={{ duration: 0.85, ease: EASE }}
+              >
+                <SunEmblem alt={PROFILE.name} email={PROFILE.email} />
+              </motion.div>
+            </div>
           </div>
 
-          {/* Hero typography block (also provides optical safe-zone bounds for inner orbit clearance) */}
-          <div data-hero-text="true" className="relative flex flex-col items-center">
-            {/* Original-case signature eyebrow */}
-            <motion.p
+          {/* Swiss Editorial Typography Column (below on mobile, left on desktop) */}
+          <div
+            data-hero-text="true"
+            className="flex flex-col items-center text-center md:order-1 md:items-start md:text-left"
+          >
+            {/* FIG. 01 Index + KrayZerld Eyebrow */}
+            <motion.div
               initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.85, delay: 0.14, ease: EASE }}
-              className="mt-[clamp(1.75rem,3.4vh,3.4rem)] pl-[0.2em] font-light tracking-[0.2em] text-[#DCE4F4]/92"
-              style={{
-                fontSize: 'clamp(1.24rem, 1.35vw + 0.65rem, 2.5rem)',
-                textShadow: '0 8px 28px rgba(4, 7, 16, 0.55)',
-              }}
+              transition={{ duration: 0.8, delay: 0.12, ease: EASE }}
+              className="flex items-center gap-3.5"
             >
-              {PROFILE.name}
-            </motion.p>
-
-            {/* Hero focal centerpiece: "Shall We Dance" */}
-            <motion.div
-              initial={{ opacity: 0, y: 14 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.9, delay: 0.24, ease: EASE }}
-              className="mt-[clamp(0.55rem,1.25vh,1.35rem)] flex items-center gap-[clamp(0.95rem,2vw,2.4rem)]"
-            >
-              <span aria-hidden="true" className="hidden items-center gap-2 sm:flex">
-                <span
-                  className="h-px w-[clamp(34px,4.4vw,96px)]"
-                  style={{
-                    background:
-                      'linear-gradient(90deg, rgba(245, 195, 10, 0) 0%, rgba(245, 195, 10, 0.65) 100%)',
-                  }}
-                />
-                <span className="h-[4px] w-[4px] rotate-45 bg-[#F5C30A]/75 shadow-[0_0_8px_rgba(245,195,10,0.65)]" />
-              </span>
-
-              <h1
-                className="font-editorial editorial-sheen px-2 font-normal italic leading-[1.08] tracking-[0.025em]"
+              <span
+                className="border border-[var(--bp-line-strong)] px-2.5 py-0.5 font-mono-tech tracking-[0.14em] text-[var(--bp-sun)]"
                 style={{
-                  fontSize: 'clamp(3rem, 4.6vw + 1.05rem, 7.1rem)',
-                  filter:
-                    'drop-shadow(0 16px 46px rgba(4, 7, 16, 0.62)) drop-shadow(0 0 24px rgba(248, 243, 232, 0.12))',
+                  fontSize: 'clamp(0.72rem, 0.26vw + 0.56rem, 0.94rem)',
                 }}
               >
-                {PROFILE.tagline}
-              </h1>
-
-              <span aria-hidden="true" className="hidden items-center gap-2 sm:flex">
-                <span className="h-[4px] w-[4px] rotate-45 bg-[#F5C30A]/75 shadow-[0_0_8px_rgba(245,195,10,0.65)]" />
-                <span
-                  className="h-px w-[clamp(34px,4.4vw,96px)]"
-                  style={{
-                    background:
-                      'linear-gradient(90deg, rgba(245, 195, 10, 0.65) 0%, rgba(245, 195, 10, 0) 100%)',
-                  }}
-                />
+                FIG. 01
               </span>
+              <p
+                className="font-light tracking-[0.28em] text-[var(--bp-ink)]/92 uppercase"
+                style={{
+                  fontSize: 'clamp(1rem, 1.05vw + 0.55rem, 1.65rem)',
+                  textShadow: '0 8px 24px rgba(3, 9, 22, 0.5)',
+                }}
+              >
+                {PROFILE.name}
+              </p>
             </motion.div>
+
+            {/* Hero Focal Centerpiece: "Shall We Dance." (single-line flow on desktop) */}
+            <motion.h1
+              initial={{ opacity: 0, y: 14 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.85, delay: 0.22, ease: EASE }}
+              className="font-editorial mt-[clamp(0.7rem,1.4vh,1.4rem)] font-normal italic leading-[1.04] tracking-[0.015em] text-[var(--bp-ink)] md:whitespace-nowrap"
+              style={{
+                fontSize: 'clamp(2.6rem, 4.1vw + 0.85rem, 6rem)',
+                textShadow: '0 12px 34px rgba(5, 14, 34, 0.42)',
+              }}
+            >
+              {PROFILE.tagline}
+              <span className="not-italic text-[var(--bp-sun)]">.</span>
+            </motion.h1>
           </div>
         </div>
       </main>
 
-      <ZodiacFooter active={activeZodiac} onChange={setActiveZodiac} />
+      <ZodiacFooter
+        active={activeZodiac}
+        onChange={setActiveZodiac}
+        telemetryRef={telemetryRef}
+        azRef={azRef}
+        radRef={radRef}
+      />
     </div>
   );
 }
