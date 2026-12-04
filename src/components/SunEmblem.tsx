@@ -185,14 +185,14 @@ export function SunEmblem({ alt, email }: SunEmblemProps) {
         <AnimatePresence>
           {showCallout && (
             <motion.div
-              key={copied ? 'copied' : 'email'}
+              key="callout"
               role="status"
               aria-live="polite"
               initial={{ opacity: 0, y: 6 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: 4 }}
               transition={{
-                duration: copied ? 0.2 : 0.24,
+                duration: 0.22,
                 ease: [0.22, 1, 0.36, 1],
               }}
               className="flex flex-col items-center sm:flex-row sm:items-start"
@@ -218,18 +218,34 @@ export function SunEmblem({ alt, email }: SunEmblemProps) {
                   fontSize: 'clamp(0.75rem, 0.24vw + 0.58rem, 0.94rem)',
                 }}
               >
-                {copied ? (
-                  <span className="inline-flex items-center gap-1.5 text-[var(--bp-sun)]">
-                    <Check className="h-[1em] w-[1em] shrink-0" strokeWidth={2.2} />
-                    <span>COPIED</span>
-                    <span className="text-[var(--bp-ink-soft)]">{email}</span>
-                  </span>
-                ) : (
-                  <span className="text-[var(--bp-ink)]">
-                    <span className="text-[var(--bp-sun)]">MAIL // </span>
-                    {email}
-                  </span>
-                )}
+                <AnimatePresence mode="wait" initial={false}>
+                  {copied ? (
+                    <motion.span
+                      key="copied"
+                      initial={{ opacity: 0, y: 3 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, y: -3 }}
+                      transition={{ duration: 0.14, ease: [0.22, 1, 0.36, 1] }}
+                      className="inline-flex items-center gap-1.5 text-[var(--bp-sun)]"
+                    >
+                      <Check className="h-[1em] w-[1em] shrink-0" strokeWidth={2.2} />
+                      <span>COPIED</span>
+                      <span className="text-[var(--bp-ink-soft)]">{email}</span>
+                    </motion.span>
+                  ) : (
+                    <motion.span
+                      key="email"
+                      initial={{ opacity: 0, y: 3 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, y: -3 }}
+                      transition={{ duration: 0.14, ease: [0.22, 1, 0.36, 1] }}
+                      className="inline-flex items-center gap-1.5 text-[var(--bp-ink)]"
+                    >
+                      <span className="text-[var(--bp-sun)]">MAIL //</span>
+                      <span>{email}</span>
+                    </motion.span>
+                  )}
+                </AnimatePresence>
               </div>
 
               {/* Mobile (< sm): Centered 12 o'clock vertical short leader & anchor square */}
