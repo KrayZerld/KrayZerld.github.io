@@ -1,17 +1,20 @@
 import {
+  memo,
   useCallback,
   useEffect,
   useRef,
+  useState,
   type FocusEvent,
+  type MouseEvent,
   type PointerEvent as ReactPointerEvent,
   type RefObject,
 } from 'react';
-import { AnimatePresence, motion } from 'motion/react';
+import { AnimatePresence, m } from 'motion/react';
 import { PROFILE } from '../data/profile';
+import { useHoverIntent } from '../hooks/useHoverIntent';
 import type { ActiveZodiac } from './AstralCanvas';
 
-const HOVER_OPEN_DELAY_MS = 140;
-const HOVER_CLOSE_DELAY_MS = 140;
+type ZodiacId = Exclude<ActiveZodiac, null>;
 
 function PiscesIcon({ className }: { className?: string }) {
   return (
@@ -53,39 +56,43 @@ function GeminiIcon({ className }: { className?: string }) {
 }
 
 interface ZodiacBadgeProps {
-  id: 'pisces' | 'gemini';
+  id: ZodiacId;
   label: string;
   sign: string;
-  active: boolean;
+  shown: boolean;
+  locked: boolean;
   onPointerDown: (event: ReactPointerEvent<HTMLButtonElement>) => void;
-  onMouseEnter: () => void;
-  onMouseLeave: () => void;
+  onPointerEnter: (event: ReactPointerEvent<HTMLButtonElement>) => void;
+  onPointerLeave: (event: ReactPointerEvent<HTMLButtonElement>) => void;
   onFocus: (event: FocusEvent<HTMLButtonElement>) => void;
   onBlur: () => void;
-  onToggle: () => void;
+  onClick: (event: MouseEvent<HTMLButtonElement>) => void;
 }
 
-function ZodiacBadge({
+const ZodiacBadge = memo(function ZodiacBadge({
   id,
   label,
   sign,
-  active,
+  shown,
+  locked,
   onPointerDown,
-  onMouseEnter,
-  onMouseLeave,
+  onPointerEnter,
+  onPointerLeave,
   onFocus,
   onBlur,
-  onToggle,
+  onClick,
 }: ZodiacBadgeProps) {
-  const accentColor = id === 'pisces' ? 'var(--bp-cyan)' : 'var(--bp-sun)';
+  const accentColor = id === 'pisces' ? 'var(--color-bp-cyan)' : 'var(--color-bp-sun)';
+  const tooltipId = `zodiac-tooltip-${id}`;
 
   return (
     <span className="relative inline-flex items-center justify-center">
       {/* Outer static positioning wrapper keeps mobile centering isolated from motion transforms */}
       <span className="pointer-events-none absolute bottom-[calc(100%+10px)] left-1/2 z-30 -translate-x-1/2 sm:bottom-[calc(100%+12px)] sm:left-[78%] sm:translate-x-0">
         <AnimatePresence>
-          {active && (
-            <motion.span
+          {shown && (
+            <m.span
+              id={tooltipId}
               role="tooltip"
               initial={{ opacity: 0, y: 5 }}
               animate={{ opacity: 1, y: 0 }}
@@ -109,11 +116,10 @@ function ZodiacBadge({
               </svg>
 
               <span
-                className="bp-callout px-3 py-1 font-mono-tech tracking-[0.08em] whitespace-nowrap sm:-ml-px"
+                className="bp-callout text-callout px-3 py-1 font-mono tracking-[0.08em] whitespace-nowrap tabular-nums sm:-ml-px"
                 style={{
                   borderColor: accentColor,
                   color: accentColor,
-                  fontSize: 'clamp(0.75rem, 0.24vw + 0.56rem, 0.92rem)',
                 }}
               >
                 {label}
@@ -122,9 +128,9 @@ function ZodiacBadge({
               {/* Mobile (< sm): Centered vertical short leader & anchor square */}
               <span aria-hidden="true" className="flex flex-col items-center sm:hidden">
                 <span className="h-2.5 w-px" style={{ backgroundColor: accentColor }} />
-                <span className="h-[4px] w-[4px]" style={{ backgroundColor: accentColor }} />
+                <span className="h-1 w-1" style={{ backgroundColor: accentColor }} />
               </span>
-            </motion.span>
+            </m.span>
           )}
         </AnimatePresence>
       </span>
@@ -132,16 +138,17 @@ function ZodiacBadge({
       <button
         type="button"
         data-zodiac={id}
-        data-active={active ? 'true' : 'false'}
+        data-active={shown ? 'true' : 'false'}
         onPointerDown={onPointerDown}
-        onMouseEnter={onMouseEnter}
-        onMouseLeave={onMouseLeave}
+        onPointerEnter={onPointerEnter}
+        onPointerLeave={onPointerLeave}
         onFocus={onFocus}
         onBlur={onBlur}
-        onClick={onToggle}
-        aria-label={`${sign} — ${label}`}
-        aria-pressed={active}
-        className="bp-zodiac-btn inline-flex cursor-pointer items-center justify-center px-[0.6em] py-[0.38em] outline-none focus-visible:ring-1 focus-visible:ring-[var(--bp-sun)]"
+        onClick={onClick}
+        aria-label={sign}
+        aria-pressed={locked}
+        aria-describedby={shown ? tooltipId : undefined}
+        className="bp-zodiac-btn focus-visible:ring-bp-sun inline-flex cursor-pointer items-center justify-center px-[0.6em] py-[0.38em] outline-none focus-visible:ring-1"
       >
         {id === 'pisces' ? (
           <PiscesIcon className="h-[1.18em] w-[1.18em]" />
@@ -151,10 +158,9 @@ function ZodiacBadge({
       </button>
     </span>
   );
-}
+});
 
 interface ZodiacFooterProps {
-  active: ActiveZodiac;
   onChange: (next: ActiveZodiac) => void;
   telemetryRef: RefObject<HTMLSpanElement | null>;
   azRef: RefObject<HTMLSpanElement | null>;
@@ -162,7 +168,6 @@ interface ZodiacFooterProps {
 }
 
 export function ZodiacFooter({
-  active,
   onChange,
   telemetryRef,
   azRef,
@@ -170,151 +175,123 @@ export function ZodiacFooter({
 }: ZodiacFooterProps) {
   const footerRef = useRef<HTMLElement>(null);
   const lastPointerTypeRef = useRef<string>('mouse');
-  const openTimerRef = useRef<number | null>(null);
-  const closeTimerRef = useRef<number | null>(null);
+  const [lockedZodiac, setLockedZodiac] = useState<ActiveZodiac>(null);
+
+  const handleOutsideInteract = useCallback(() => {
+    setLockedZodiac(null);
+  }, []);
+
+  const {
+    hovered,
+    clearTimers,
+    clearHover,
+    handlePointerEnter,
+    handlePointerLeave,
+    handleFocus,
+    handleBlur,
+  } = useHoverIntent<ZodiacId>({
+    containerRef: footerRef,
+    onOutsideInteract: handleOutsideInteract,
+  });
+
+  const displayedZodiac: ActiveZodiac = hovered ?? lockedZodiac;
+
+  useEffect(() => {
+    onChange(displayedZodiac);
+  }, [displayedZodiac, onChange]);
 
   const handlePointerDown = useCallback((event: ReactPointerEvent<HTMLButtonElement>) => {
     lastPointerTypeRef.current = event.pointerType;
   }, []);
 
-  const clearTimers = useCallback(() => {
-    if (openTimerRef.current !== null) {
-      window.clearTimeout(openTimerRef.current);
-      openTimerRef.current = null;
-    }
-    if (closeTimerRef.current !== null) {
-      window.clearTimeout(closeTimerRef.current);
-      closeTimerRef.current = null;
-    }
-  }, []);
-
-  const scheduleOpen = useCallback(
-    (target: Exclude<ActiveZodiac, null>) => {
-      if (lastPointerTypeRef.current === 'touch') return;
-      clearTimers();
-      openTimerRef.current = window.setTimeout(() => {
-        onChange(target);
-        openTimerRef.current = null;
-      }, HOVER_OPEN_DELAY_MS);
+  const handleBadgePointerEnter = useCallback(
+    (event: ReactPointerEvent<HTMLButtonElement>) => {
+      const id = event.currentTarget.dataset.zodiac as ZodiacId | undefined;
+      if (id) handlePointerEnter(id, event);
     },
-    [clearTimers, onChange],
+    [handlePointerEnter],
   );
 
-  const scheduleClose = useCallback(() => {
-    if (lastPointerTypeRef.current === 'touch') return;
-    clearTimers();
-    closeTimerRef.current = window.setTimeout(() => {
-      onChange(null);
-      closeTimerRef.current = null;
-    }, HOVER_CLOSE_DELAY_MS);
-  }, [clearTimers, onChange]);
-
-  const openOnKeyboardFocus = useCallback(
-    (target: Exclude<ActiveZodiac, null>, event: FocusEvent<HTMLButtonElement>) => {
-      if (!event.currentTarget.matches(':focus-visible')) return;
-      clearTimers();
-      onChange(target);
+  const handleBadgeFocus = useCallback(
+    (event: FocusEvent<HTMLButtonElement>) => {
+      const id = event.currentTarget.dataset.zodiac as ZodiacId | undefined;
+      if (id) handleFocus(id, event);
     },
-    [clearTimers, onChange],
+    [handleFocus],
   );
 
-  const closeImmediately = useCallback(() => {
-    clearTimers();
-    onChange(null);
-  }, [clearTimers, onChange]);
-
-  const toggleImmediately = useCallback(
-    (target: Exclude<ActiveZodiac, null>) => {
+  const handleBadgeClick = useCallback(
+    (event: MouseEvent<HTMLButtonElement>) => {
+      const id = event.currentTarget.dataset.zodiac as ZodiacId | undefined;
+      if (!id) return;
       clearTimers();
-      onChange(active === target ? null : target);
-    },
-    [active, clearTimers, onChange],
-  );
-
-  useEffect(() => {
-    const handleOutside = (event: PointerEvent) => {
-      if (footerRef.current && !footerRef.current.contains(event.target as Node)) {
-        closeImmediately();
+      if (lastPointerTypeRef.current === 'touch') {
+        clearHover();
       }
-    };
-
-    document.addEventListener('pointerdown', handleOutside);
-    return () => {
-      document.removeEventListener('pointerdown', handleOutside);
-      clearTimers();
-    };
-  }, [clearTimers, closeImmediately]);
+      setLockedZodiac((prev) => (prev === id ? null : id));
+    },
+    [clearHover, clearTimers],
+  );
 
   const { prefix, connector, pisces, gemini } = PROFILE.footer;
 
   return (
-    <motion.footer
+    <m.footer
       ref={footerRef}
       initial={{ opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.75, delay: 0.36, ease: [0.22, 1, 0.36, 1] }}
-      className="relative z-20 grid grid-cols-1 items-center gap-3 px-8 pb-8 pt-4 select-none sm:px-12 sm:pb-10 md:grid-cols-[1fr_auto_1fr] md:px-14 md:pb-11"
-      style={{
-        fontSize: 'clamp(0.75rem, 0.28vw + 0.56rem, 0.96rem)',
-      }}
+      className="text-hud relative z-20 grid grid-cols-1 items-center gap-3 px-8 pt-4 pb-8 select-none sm:px-12 sm:pb-10 md:grid-cols-[1fr_auto_1fr] md:px-14 md:pb-11"
     >
-      {/* Bottom-Left: Live Orbital Ephemeris Readout */}
-      <div className="hidden items-center gap-2.5 overflow-hidden font-mono-tech tracking-[0.08em] text-[var(--bp-ink-soft)] md:flex">
-        <span className="shrink-0 border border-[var(--bp-line)] px-1.5 py-0.5 text-[var(--bp-cyan)]">
-          SYS
-        </span>
-        <span ref={telemetryRef} className="truncate">
-          WHERE STARS BEGIN TO DANCE
-        </span>
+      {/* Bottom-Left: Live Orbital Ephemeris Readout (initial text populated by AstralCanvas) */}
+      <div className="text-bp-ink-soft hidden items-center gap-2.5 overflow-hidden font-mono tracking-[0.08em] tabular-nums md:flex">
+        <span className="border-bp-line text-bp-cyan shrink-0 border px-1.5 py-0.5">SYS</span>
+        <span ref={telemetryRef} className="truncate" />
       </div>
 
-      {/* Bottom-Center: Powered By ♓ & ♊ (hover/click easter egg tooltips) */}
-      <div className="flex items-center justify-center gap-2 font-mono-tech tracking-[0.12em] text-[var(--bp-ink-soft)]">
+      {/* Bottom-Center: Powered By ♓ & ♊ (hover preview / click lock easter egg tooltips) */}
+      <div className="text-bp-ink-soft flex items-center justify-center gap-2 font-mono tracking-[0.12em] tabular-nums">
         <span className="uppercase">{prefix}</span>
 
         <ZodiacBadge
           id="pisces"
           sign={pisces.sign}
           label={pisces.label}
-          active={active === 'pisces'}
+          shown={displayedZodiac === 'pisces'}
+          locked={lockedZodiac === 'pisces'}
           onPointerDown={handlePointerDown}
-          onMouseEnter={() => scheduleOpen('pisces')}
-          onMouseLeave={scheduleClose}
-          onFocus={(event) => openOnKeyboardFocus('pisces', event)}
-          onBlur={closeImmediately}
-          onToggle={() => toggleImmediately('pisces')}
+          onPointerEnter={handleBadgePointerEnter}
+          onPointerLeave={handlePointerLeave}
+          onFocus={handleBadgeFocus}
+          onBlur={handleBlur}
+          onClick={handleBadgeClick}
         />
 
-        <span className="font-editorial text-[1.15em] italic text-[var(--bp-ink-soft)]">
-          {connector}
-        </span>
+        <span className="font-editorial text-bp-ink-soft text-[1.15em] italic">{connector}</span>
 
         <ZodiacBadge
           id="gemini"
           sign={gemini.sign}
           label={gemini.label}
-          active={active === 'gemini'}
+          shown={displayedZodiac === 'gemini'}
+          locked={lockedZodiac === 'gemini'}
           onPointerDown={handlePointerDown}
-          onMouseEnter={() => scheduleOpen('gemini')}
-          onMouseLeave={scheduleClose}
-          onFocus={(event) => openOnKeyboardFocus('gemini', event)}
-          onBlur={closeImmediately}
-          onToggle={() => toggleImmediately('gemini')}
+          onPointerEnter={handleBadgePointerEnter}
+          onPointerLeave={handlePointerLeave}
+          onFocus={handleBadgeFocus}
+          onBlur={handleBlur}
+          onClick={handleBadgeClick}
         />
       </div>
 
       {/* Bottom-Right: Live Polar Cursor Coordinates relative to Solar Origin */}
-      <div className="hidden items-center justify-end gap-2 font-mono-tech tracking-[0.08em] text-[var(--bp-ink-soft)] md:flex">
+      <div className="text-bp-ink-soft hidden items-center justify-end gap-2 font-mono tracking-[0.08em] tabular-nums md:flex">
         <span>AZ</span>
-        <span ref={azRef} className="text-[var(--bp-ink)]">
-          000.0°
-        </span>
+        <span ref={azRef} className="text-bp-ink" />
         <span className="opacity-35">|</span>
         <span>R</span>
-        <span ref={radRef} className="text-[var(--bp-ink)]">
-          0.00 AU
-        </span>
+        <span ref={radRef} className="text-bp-ink" />
       </div>
-    </motion.footer>
+    </m.footer>
   );
 }

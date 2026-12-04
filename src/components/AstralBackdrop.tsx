@@ -20,11 +20,11 @@ export function AstralBackdrop() {
       <div className="bp-grain absolute inset-0 opacity-[0.05] mix-blend-overlay" />
 
       {/* 1px Swiss architectural frame with sharp solar-yellow corner registration marks */}
-      <div className="absolute inset-3 border border-[var(--bp-line)] sm:inset-5">
-        <span className="absolute -top-px -left-px h-3 w-3 border-t-2 border-l-2 border-[var(--bp-sun)]" />
-        <span className="absolute -top-px -right-px h-3 w-3 border-t-2 border-r-2 border-[var(--bp-sun)]" />
-        <span className="absolute -bottom-px -left-px h-3 w-3 border-b-2 border-l-2 border-[var(--bp-sun)]" />
-        <span className="absolute -bottom-px -right-px h-3 w-3 border-b-2 border-r-2 border-[var(--bp-sun)]" />
+      <div className="border-bp-line absolute inset-3 border sm:inset-5">
+        <span className="border-bp-sun absolute -top-px -left-px h-3 w-3 border-t-2 border-l-2" />
+        <span className="border-bp-sun absolute -top-px -right-px h-3 w-3 border-t-2 border-r-2" />
+        <span className="border-bp-sun absolute -bottom-px -left-px h-3 w-3 border-b-2 border-l-2" />
+        <span className="border-bp-sun absolute -bottom-px -right-px h-3 w-3 border-b-2 border-r-2" />
       </div>
     </div>
   );

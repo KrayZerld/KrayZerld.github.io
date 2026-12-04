@@ -1,124 +1,70 @@
-import { useEffect, useRef, type RefObject } from 'react';
+import { useEffect, useRef, useState, type RefObject } from 'react';
+import { PROFILE } from '../data/profile';
+import {
+  ORBITS,
+  ORBIT_COLORS,
+  expLerpFactor,
+  projectOrbitPoint,
+  solveKepler,
+} from '../lib/orbitalMath';
 
 export type ActiveZodiac = 'pisces' | 'gemini' | null;
 
 interface AstralCanvasProps {
   highlighted: ActiveZodiac;
+  mainRef: RefObject<HTMLElement | null>;
+  sunAnchorRef: RefObject<HTMLDivElement | null>;
   telemetryRef?: RefObject<HTMLSpanElement | null>;
   azRef?: RefObject<HTMLSpanElement | null>;
   radRef?: RefObject<HTMLSpanElement | null>;
 }
 
-interface Star {
-  x: number;
-  y: number;
+interface StarSeed {
+  nx: number;
+  ny: number;
   cross: boolean;
-  size: number;
+  baseSize: number;
   depth: number;
   alpha: number;
   phase: number;
 }
 
-interface OrbitSpec {
-  id: string;
-  name: string;
-  zodiac?: 'pisces' | 'gemini';
-  aFactor: number;
-  e: number;
-  omega: number;
-  inc: number;
-  meanMotion: number;
-  m0: number;
-  r: number;
-  style: 'chalk' | 'gold' | 'cyan';
-  hasRing?: boolean;
-  hasMoon?: boolean;
+const MAX_STARS = 130;
+const ORBIT_SEGMENTS = 128;
+const TRAIL_SEGMENTS = 14;
+
+function mulberry32(seed: number) {
+  let a = seed >>> 0;
+  return () => {
+    a |= 0;
+    a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
 }
 
-interface ProjectedPoint {
-  sx: number;
-  sy: number;
-  depth: number;
-}
+function createStarCatalog(): StarSeed[] {
+  const rand = mulberry32(0x202604);
+  const stars: StarSeed[] = [];
 
-const DEFAULT_TELEMETRY = 'WHERE STARS BEGIN TO DANCE';
-
-// Exact 5 Keplerian orbits aligned with the Cyanotype Observatory prototype
-const ORBITS: OrbitSpec[] = [
-  {
-    id: '01',
-    name: 'INNER-I',
-    aFactor: 0.24,
-    e: 0.05,
-    omega: 0.42,
-    inc: 0.04,
-    meanMotion: 0.16,
-    m0: 2.1,
-    r: 3.2,
-    style: 'chalk',
-  },
-  {
-    id: '02',
-    name: 'GEMINI · GEMINYAN',
-    zodiac: 'gemini',
-    aFactor: 0.36,
-    e: 0.11,
-    omega: -0.52,
-    inc: -0.05,
-    meanMotion: 0.105,
-    m0: 0.55,
-    r: 4.5,
-    style: 'gold',
-  },
-  {
-    id: '03',
-    name: 'PISCES · KRAYZERLD',
-    zodiac: 'pisces',
-    aFactor: 0.53,
-    e: 0.23,
-    omega: 0.26,
-    inc: 0.06,
-    meanMotion: 0.072,
-    m0: 3.7,
-    r: 4.8,
-    style: 'cyan',
-    hasMoon: true,
-  },
-  {
-    id: '04',
-    name: 'SATURNINE-IV',
-    aFactor: 0.74,
-    e: 0.27,
-    omega: 2.55,
-    inc: -0.05,
-    meanMotion: 0.045,
-    m0: 5.5,
-    r: 5.0,
-    style: 'chalk',
-    hasRing: true,
-  },
-  {
-    id: '05',
-    name: 'APOGEE-V',
-    aFactor: 0.98,
-    e: 0.38,
-    omega: -0.32,
-    inc: 0.09,
-    meanMotion: 0.028,
-    m0: 1.45,
-    r: 3.6,
-    style: 'chalk',
-  },
-];
-
-/** Solve Kepler's equation M = E - e * sin(E) via Newton-Raphson */
-function solveKepler(meanAnomaly: number, e: number): number {
-  let E = meanAnomaly;
-  for (let i = 0; i < 4; i += 1) {
-    E -= (E - e * Math.sin(E) - meanAnomaly) / (1 - e * Math.cos(E));
+  for (let i = 0; i < MAX_STARS; i += 1) {
+    const cross = i % 5 === 0;
+    stars.push({
+      nx: rand(),
+      ny: rand(),
+      cross,
+      baseSize: cross ? 3.2 : 1.0 + rand() * 1.1,
+      depth: cross ? 0.55 + rand() * 0.45 : 0.2 + rand() * 0.6,
+      alpha: 0.16 + rand() * 0.34,
+      phase: rand() * Math.PI * 2,
+    });
   }
-  return E;
+
+  return stars;
 }
+
+const STAR_CATALOG = createStarCatalog();
 
 /** 1:1 prototype crispness up to 1440p, gentle HiDPI boost on 4K displays */
 function getHiDpiScale(width: number, height: number): number {
@@ -126,63 +72,26 @@ function getHiDpiScale(width: number, height: number): number {
   return Math.max(1, Math.min(1.28, diag / 2200));
 }
 
-function buildStars(width: number, height: number, scale: number): Star[] {
-  const count = Math.max(48, Math.min(130, Math.round((width * height) / 16000)));
-  const stars: Star[] = [];
+function useMediaQuery(query: string): boolean {
+  const [matches, setMatches] = useState(() =>
+    typeof window !== 'undefined' ? window.matchMedia(query).matches : false,
+  );
 
-  for (let i = 0; i < count; i += 1) {
-    const cross = i % 5 === 0;
-    stars.push({
-      x: Math.random() * width,
-      y: Math.random() * height,
-      cross,
-      size: (cross ? 3.2 : 1.0 + Math.random() * 1.1) * scale,
-      depth: cross ? 0.55 + Math.random() * 0.45 : 0.2 + Math.random() * 0.6,
-      alpha: 0.16 + Math.random() * 0.34,
-      phase: Math.random() * Math.PI * 2,
-    });
-  }
+  useEffect(() => {
+    const mql = window.matchMedia(query);
+    setMatches(mql.matches);
+    const onChange = (event: MediaQueryListEvent) => setMatches(event.matches);
+    mql.addEventListener('change', onChange);
+    return () => mql.removeEventListener('change', onChange);
+  }, [query]);
 
-  return stars;
-}
-
-function projectOrbitPoint(
-  xOrb: number,
-  yOrb: number,
-  inc: number,
-  tiltX: number,
-  roll: number,
-  sunX: number,
-  sunY: number,
-): ProjectedPoint {
-  const cosR = Math.cos(roll);
-  const sinR = Math.sin(roll);
-  const rx = xOrb * cosR - yOrb * sinR;
-  const ry = xOrb * sinR + yOrb * cosR;
-  const z = ry * Math.sin(tiltX + inc);
-  const py = ry * Math.cos(tiltX + inc);
-  const persp = 1 / (1 - z * 0.00032);
-  return {
-    sx: sunX + rx * persp,
-    sy: sunY + py * persp,
-    depth: z,
-  };
-}
-
-function getOrbitRGB(style: OrbitSpec['style']): string {
-  if (style === 'gold') return '245, 195, 10';
-  if (style === 'cyan') return '126, 200, 255';
-  return '244, 247, 252';
-}
-
-function getOrbitHex(style: OrbitSpec['style']): string {
-  if (style === 'gold') return '#F5C30A';
-  if (style === 'cyan') return '#7EC8FF';
-  return '#F4F7FC';
+  return matches;
 }
 
 export function AstralCanvas({
   highlighted,
+  mainRef,
+  sunAnchorRef,
   telemetryRef,
   azRef,
   radRef,
@@ -190,6 +99,9 @@ export function AstralCanvas({
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const highlightedRef = useRef<ActiveZodiac>(highlighted);
   const staticRedrawRef = useRef<(() => void) | null>(null);
+
+  const reducedMotion = useMediaQuery('(prefers-reduced-motion: reduce)');
+  const finePointer = useMediaQuery('(pointer: fine)');
 
   useEffect(() => {
     highlightedRef.current = highlighted;
@@ -202,22 +114,43 @@ export function AstralCanvas({
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
-    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const finePointer = window.matchMedia('(pointer: fine)').matches;
+    // Populate imperative telemetry nodes initially so React never conflicts on textContent
+    if (telemetryRef?.current) telemetryRef.current.textContent = PROFILE.telemetryIdle;
+    if (azRef?.current) azRef.current.textContent = '000.0°';
+    if (radRef?.current) radRef.current.textContent = '0.00 AU';
 
     let width = window.innerWidth;
     let height = window.innerHeight;
     let dpr = Math.min(window.devicePixelRatio || 1, 2);
     let hiDpiScale = getHiDpiScale(width, height);
-    let stars = buildStars(width, height, hiDpiScale);
+    let visibleStars = MAX_STARS;
 
-    // Cached Solar anchor updated via ResizeObserver / resize, never queried inside rAF
+    // Cached Solar anchor updated via ResizeObserver / rAF resize, never queried inside rAF
     let sunX = width * 0.68;
     let sunY = height * 0.5;
-    let lastTelemetryString = '';
+    let lastTelemetryString: string = PROFILE.telemetryIdle;
+
+    // Path2D geometry caches (rebuilt only on resize or pointer tilt change)
+    let cachedWidth = -1;
+    let cachedHeight = -1;
+    let cachedSunX = -1;
+    let cachedSunY = -1;
+    let cachedRefScale = -1;
+    let cachedTiltX = NaN;
+    let cachedRoll = NaN;
+    let cachedAxesPath: Path2D | null = null;
+    let cachedRingsPath: Path2D | null = null;
+    let cachedOrbitPaths: Path2D[] = [];
+
+    const invalidateGeometryCache = () => {
+      cachedTiltX = NaN;
+      cachedRoll = NaN;
+      cachedAxesPath = null;
+      cachedRingsPath = null;
+    };
 
     const measureAnchor = () => {
-      const sunEl = document.querySelector<HTMLElement>('[data-sun-anchor="true"]');
+      const sunEl = sunAnchorRef.current;
       if (sunEl) {
         const rect = sunEl.getBoundingClientRect();
         if (rect.width > 0 && rect.height > 0) {
@@ -241,63 +174,153 @@ export function AstralCanvas({
     };
 
     const zodiacGlow = {
-      pisces: 0,
-      gemini: 0,
+      pisces: highlightedRef.current === 'pisces' ? 1 : 0,
+      gemini: highlightedRef.current === 'gemini' ? 1 : 0,
     };
 
-    const resize = () => {
+    const applyResize = () => {
       width = window.innerWidth;
       height = window.innerHeight;
       dpr = Math.min(window.devicePixelRatio || 1, 2);
       hiDpiScale = getHiDpiScale(width, height);
+      visibleStars = Math.max(48, Math.min(MAX_STARS, Math.round((width * height) / 16000)));
       canvas.width = Math.round(width * dpr);
       canvas.height = Math.round(height * dpr);
       canvas.style.width = `${width}px`;
       canvas.style.height = `${height}px`;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      stars = buildStars(width, height, hiDpiScale);
       measureAnchor();
+      invalidateGeometryCache();
     };
 
-    resize();
+    applyResize();
+
+    let resizeRafId = 0;
+    const scheduleResize = () => {
+      if (resizeRafId) return;
+      resizeRafId = window.requestAnimationFrame(() => {
+        resizeRafId = 0;
+        applyResize();
+        staticRedrawRef.current?.();
+      });
+    };
 
     let resizeObserver: ResizeObserver | null = null;
-    if (typeof ResizeObserver !== 'undefined') {
+    if (typeof ResizeObserver !== 'undefined' && mainRef.current) {
       resizeObserver = new ResizeObserver(() => {
         measureAnchor();
+        invalidateGeometryCache();
+        staticRedrawRef.current?.();
       });
-      const mainEl = document.querySelector('main');
-      if (mainEl) resizeObserver.observe(mainEl);
+      resizeObserver.observe(mainRef.current);
     }
 
     let fontReadyCancelled = false;
     if (document.fonts?.ready) {
       document.fonts.ready.then(() => {
-        if (!fontReadyCancelled) measureAnchor();
+        if (!fontReadyCancelled) {
+          measureAnchor();
+          invalidateGeometryCache();
+          staticRedrawRef.current?.();
+        }
       });
     }
 
+    const ensureAxesCache = (refScale: number) => {
+      if (
+        cachedAxesPath &&
+        cachedRingsPath &&
+        cachedWidth === width &&
+        cachedHeight === height &&
+        Math.abs(cachedSunX - sunX) < 0.25 &&
+        Math.abs(cachedSunY - sunY) < 0.25 &&
+        Math.abs(cachedRefScale - refScale) < 0.25
+      ) {
+        return;
+      }
+
+      const axes = new Path2D();
+      axes.moveTo(0, sunY);
+      axes.lineTo(width, sunY);
+      axes.moveTo(sunX, 0);
+      axes.lineTo(sunX, height);
+
+      const rings = new Path2D();
+      for (const factor of [0.28, 0.56]) {
+        const radius = refScale * factor * 0.55;
+        rings.moveTo(sunX + radius, sunY);
+        rings.arc(sunX, sunY, radius, 0, Math.PI * 2);
+      }
+
+      cachedAxesPath = axes;
+      cachedRingsPath = rings;
+      cachedWidth = width;
+      cachedHeight = height;
+    };
+
+    const ensureOrbitCache = (refScale: number, tiltX: number, roll: number) => {
+      if (
+        cachedOrbitPaths.length === ORBITS.length &&
+        Math.abs(cachedRefScale - refScale) < 0.25 &&
+        Math.abs(cachedSunX - sunX) < 0.25 &&
+        Math.abs(cachedSunY - sunY) < 0.25 &&
+        Math.abs(cachedTiltX - tiltX) < 1e-4 &&
+        Math.abs(cachedRoll - roll) < 1e-4
+      ) {
+        return;
+      }
+
+      cachedOrbitPaths = ORBITS.map((orb) => {
+        const path = new Path2D();
+        const a = refScale * orb.aFactor;
+        const b = a * Math.sqrt(1 - orb.e * orb.e);
+        const cosW = Math.cos(orb.omega);
+        const sinW = Math.sin(orb.omega);
+
+        for (let i = 0; i <= ORBIT_SEGMENTS; i += 1) {
+          const E = (i / ORBIT_SEGMENTS) * Math.PI * 2;
+          const lx = a * (Math.cos(E) - orb.e);
+          const ly = b * Math.sin(E);
+          const xOrb = lx * cosW - ly * sinW;
+          const yOrb = lx * sinW + ly * cosW;
+          const pt = projectOrbitPoint(
+            xOrb,
+            yOrb,
+            orb.inc,
+            tiltX,
+            roll,
+            sunX,
+            sunY,
+            refScale,
+          );
+          if (i === 0) path.moveTo(pt.sx, pt.sy);
+          else path.lineTo(pt.sx, pt.sy);
+        }
+        path.closePath();
+        return path;
+      });
+
+      cachedRefScale = refScale;
+      cachedSunX = sunX;
+      cachedSunY = sunY;
+      cachedTiltX = tiltX;
+      cachedRoll = roll;
+    };
+
     const drawDraftingAxes = (refScale: number) => {
+      ensureAxesCache(refScale);
+      if (!cachedAxesPath || !cachedRingsPath) return;
+
       ctx.save();
       ctx.strokeStyle = 'rgba(244, 247, 252, 0.085)';
       ctx.lineWidth = 1;
       ctx.setLineDash([4, 6]);
-      ctx.beginPath();
-      ctx.moveTo(0, sunY);
-      ctx.lineTo(width, sunY);
-      ctx.moveTo(sunX, 0);
-      ctx.lineTo(sunX, height);
-      ctx.stroke();
+      ctx.stroke(cachedAxesPath);
       ctx.setLineDash([]);
 
       // Faint concentric range circles centered on the Solar Origin (exact prototype ratios)
       ctx.strokeStyle = 'rgba(244, 247, 252, 0.05)';
-      ctx.lineWidth = 1;
-      for (const factor of [0.28, 0.56]) {
-        ctx.beginPath();
-        ctx.arc(sunX, sunY, refScale * factor * 0.55, 0, Math.PI * 2);
-        ctx.stroke();
-      }
+      ctx.stroke(cachedRingsPath);
       ctx.restore();
     };
 
@@ -306,37 +329,40 @@ export function AstralCanvas({
       const parallaxX = -px * 7;
       const parallaxY = -py * 5;
 
-      for (const s of stars) {
+      for (let i = 0; i < visibleStars; i += 1) {
+        const s = STAR_CATALOG[i];
         const twinkle = reducedMotion ? 1 : 0.72 + 0.28 * Math.sin(elapsedSec * 1.1 + s.phase);
-        const alpha = s.alpha * twinkle;
-        const sx = s.x + parallaxX * s.depth;
-        const sy = s.y + parallaxY * s.depth;
+        const alpha = (s.alpha * twinkle).toFixed(2);
+        const sx = s.nx * width + parallaxX * s.depth;
+        const sy = s.ny * height + parallaxY * s.depth;
+        const size = s.baseSize * hiDpiScale;
 
         if (s.cross) {
-          ctx.strokeStyle = `rgba(244, 247, 252, ${alpha.toFixed(3)})`;
+          ctx.strokeStyle = `rgba(244, 247, 252, ${alpha})`;
           ctx.lineWidth = 0.9 * hiDpiScale;
           ctx.beginPath();
-          ctx.moveTo(sx - s.size, sy);
-          ctx.lineTo(sx + s.size, sy);
-          ctx.moveTo(sx, sy - s.size);
-          ctx.lineTo(sx, sy + s.size);
+          ctx.moveTo(sx - size, sy);
+          ctx.lineTo(sx + size, sy);
+          ctx.moveTo(sx, sy - size);
+          ctx.lineTo(sx, sy + size);
           ctx.stroke();
         } else {
-          ctx.fillStyle = `rgba(244, 247, 252, ${alpha.toFixed(3)})`;
+          ctx.fillStyle = `rgba(244, 247, 252, ${alpha})`;
           ctx.beginPath();
-          ctx.arc(sx, sy, s.size, 0, Math.PI * 2);
+          ctx.arc(sx, sy, size, 0, Math.PI * 2);
           ctx.fill();
         }
       }
     };
 
-    const drawOrbits = (elapsedSec: number) => {
+    const drawOrbits = (elapsedSec: number, dtSec: number) => {
       // Exact prototype orbital scale & 2.5D ecliptic inclination + subtle 1/3 pointer breath
       const refScale = Math.min(width, height) * 0.88;
       const tiltX = 1.06 + pointer.currentY * 0.026;
       const roll = -0.18 + pointer.currentX * 0.02;
 
       drawDraftingAxes(refScale);
+      ensureOrbitCache(refScale, tiltX, roll);
 
       const active = highlightedRef.current;
       const piscesTarget = active === 'pisces' ? 1 : 0;
@@ -345,17 +371,17 @@ export function AstralCanvas({
         zodiacGlow.pisces = piscesTarget;
         zodiacGlow.gemini = geminiTarget;
       } else {
-        zodiacGlow.pisces += (piscesTarget - zodiacGlow.pisces) * 0.14;
-        zodiacGlow.gemini += (geminiTarget - zodiacGlow.gemini) * 0.14;
+        const glowAlpha = expLerpFactor(0.14, dtSec);
+        zodiacGlow.pisces += (piscesTarget - zodiacGlow.pisces) * glowAlpha;
+        zodiacGlow.gemini += (geminiTarget - zodiacGlow.gemini) * glowAlpha;
       }
 
       const anyHighlighted = Math.max(zodiacGlow.pisces, zodiacGlow.gemini);
-      const segments = 128;
-      const trailSteps = 26;
+      let activeTelemetry: string = PROFILE.telemetryIdle;
 
-      let activeTelemetry = DEFAULT_TELEMETRY;
-
-      for (const orb of ORBITS) {
+      for (let idx = 0; idx < ORBITS.length; idx += 1) {
+        const orb = ORBITS[idx];
+        const palette = ORBIT_COLORS[orb.style];
         const selfLit =
           orb.zodiac === 'pisces'
             ? zodiacGlow.pisces
@@ -369,20 +395,7 @@ export function AstralCanvas({
         const cosW = Math.cos(orb.omega);
         const sinW = Math.sin(orb.omega);
 
-        // 1. Single-stroke continuous crisp cyanotype ellipse (100% uniform brightness all around)
-        ctx.beginPath();
-        for (let i = 0; i <= segments; i += 1) {
-          const E = (i / segments) * Math.PI * 2;
-          const lx = a * (Math.cos(E) - orb.e);
-          const ly = b * Math.sin(E);
-          const xOrb = lx * cosW - ly * sinW;
-          const yOrb = lx * sinW + ly * cosW;
-          const pt = projectOrbitPoint(xOrb, yOrb, orb.inc, tiltX, roll, sunX, sunY);
-          if (i === 0) ctx.moveTo(pt.sx, pt.sy);
-          else ctx.lineTo(pt.sx, pt.sy);
-        }
-        ctx.closePath();
-
+        // 1. Cached crisp cyanotype ellipse (0 trigonometry when static)
         const baseAlpha = orb.zodiac ? 0.26 : 0.16;
         const focusAlpha = orb.zodiac === 'gemini' ? 0.85 : 0.88;
         const orbitAlpha =
@@ -390,66 +403,70 @@ export function AstralCanvas({
             ? baseAlpha + (focusAlpha - baseAlpha) * selfLit
             : baseAlpha + (0.08 - baseAlpha) * dimBlend;
 
-        const strokeRGB = selfLit > 0.15 ? getOrbitRGB(orb.style) : '244, 247, 252';
+        const strokeRGB = selfLit > 0.15 ? palette.rgb : ORBIT_COLORS.chalk.rgb;
         const baseWidth = orb.zodiac ? 1.05 : 0.8;
-        ctx.strokeStyle = `rgba(${strokeRGB}, ${orbitAlpha.toFixed(4)})`;
+        ctx.strokeStyle = `rgba(${strokeRGB}, ${orbitAlpha.toFixed(3)})`;
         ctx.lineWidth = (baseWidth + (1.6 - baseWidth) * selfLit) * hiDpiScale;
-        ctx.stroke();
+        ctx.stroke(cachedOrbitPaths[idx]);
 
         // 2. Current Keplerian Planet Position
         const M = (orb.m0 + elapsedSec * orb.meanMotion) % (Math.PI * 2);
         const E = solveKepler(M, orb.e);
         const lx = a * (Math.cos(E) - orb.e);
         const ly = b * Math.sin(E);
-        const xOrb = lx * cosW - ly * sinW;
-        const yOrb = lx * sinW + ly * cosW;
-        const pos = projectOrbitPoint(xOrb, yOrb, orb.inc, tiltX, roll, sunX, sunY);
+        const pos = projectOrbitPoint(
+          lx * cosW - ly * sinW,
+          lx * sinW + ly * cosW,
+          orb.inc,
+          tiltX,
+          roll,
+          sunX,
+          sunY,
+          refScale,
+        );
 
-        // 3. Prototype linear crisp tapering trail (stretches 0.68 -> 1.15 rad on zodiac highlight)
+        // 3. Single-stroke linear gradient tapering trail (stretches 0.68 -> 1.15 rad on highlight)
         const trailSpan = 0.68 + (1.15 - 0.68) * selfLit;
         const trailPeakAlpha =
           selfLit > 0.02
             ? 0.55 + (0.9 - 0.55) * selfLit
             : 0.55 + (0.15 - 0.55) * dimBlend;
         const trailWidth = (1.3 + (2.1 - 1.3) * selfLit) * hiDpiScale;
-        const trailRGB = getOrbitRGB(orb.style);
 
-        for (let i = 0; i < trailSteps; i += 1) {
-          const frac0 = i / trailSteps;
-          const frac1 = (i + 1) / trailSteps;
-          const E0 = solveKepler(M - trailSpan * frac0, orb.e);
-          const E1 = solveKepler(M - trailSpan * frac1, orb.e);
-          const lx0 = a * (Math.cos(E0) - orb.e);
-          const ly0 = b * Math.sin(E0);
-          const lx1 = a * (Math.cos(E1) - orb.e);
-          const ly1 = b * Math.sin(E1);
-          const p0 = projectOrbitPoint(
-            lx0 * cosW - ly0 * sinW,
-            lx0 * sinW + ly0 * cosW,
+        let tailPt = pos;
+        ctx.beginPath();
+        ctx.moveTo(pos.sx, pos.sy);
+        for (let i = 1; i <= TRAIL_SEGMENTS; i += 1) {
+          const frac = i / TRAIL_SEGMENTS;
+          const Et = solveKepler(M - trailSpan * frac, orb.e);
+          const lxt = a * (Math.cos(Et) - orb.e);
+          const lyt = b * Math.sin(Et);
+          const pt = projectOrbitPoint(
+            lxt * cosW - lyt * sinW,
+            lxt * sinW + lyt * cosW,
             orb.inc,
             tiltX,
             roll,
             sunX,
             sunY,
+            refScale,
           );
-          const p1 = projectOrbitPoint(
-            lx1 * cosW - ly1 * sinW,
-            lx1 * sinW + ly1 * cosW,
-            orb.inc,
-            tiltX,
-            roll,
-            sunX,
-            sunY,
-          );
-
-          const fade = (1 - frac0) * trailPeakAlpha;
-          ctx.strokeStyle = `rgba(${trailRGB}, ${fade.toFixed(4)})`;
-          ctx.lineWidth = trailWidth;
-          ctx.beginPath();
-          ctx.moveTo(p0.sx, p0.sy);
-          ctx.lineTo(p1.sx, p1.sy);
-          ctx.stroke();
+          ctx.lineTo(pt.sx, pt.sy);
+          if (i === TRAIL_SEGMENTS) tailPt = pt;
         }
+
+        const trailDist = Math.hypot(pos.sx - tailPt.sx, pos.sy - tailPt.sy);
+        if (trailDist > 1) {
+          const grad = ctx.createLinearGradient(tailPt.sx, tailPt.sy, pos.sx, pos.sy);
+          grad.addColorStop(0, `rgba(${palette.rgb}, 0)`);
+          grad.addColorStop(0.55, `rgba(${palette.rgb}, ${(trailPeakAlpha * 0.45).toFixed(3)})`);
+          grad.addColorStop(1, `rgba(${palette.rgb}, ${trailPeakAlpha.toFixed(3)})`);
+          ctx.strokeStyle = grad;
+        } else {
+          ctx.strokeStyle = `rgba(${palette.rgb}, ${(trailPeakAlpha * 0.5).toFixed(3)})`;
+        }
+        ctx.lineWidth = trailWidth;
+        ctx.stroke();
 
         // 4. Dashed radius vector from Solar Origin to highlighted Zodiac planet
         if (selfLit > 0.03) {
@@ -503,14 +520,14 @@ export function AstralCanvas({
           ctx.ellipse(pos.sx, pos.sy, moonRx, moonRy, 0, 0, Math.PI * 2);
           ctx.stroke();
 
-          ctx.fillStyle = selfLit > 0.15 ? '#7EC8FF' : 'rgba(244, 247, 252, 0.85)';
+          ctx.fillStyle = selfLit > 0.15 ? ORBIT_COLORS.cyan.hex : 'rgba(244, 247, 252, 0.85)';
           ctx.beginPath();
           ctx.arc(mx, my, 1.8 * hiDpiScale, 0, Math.PI * 2);
           ctx.fill();
         }
 
         // 7. Crisp solid Planet body + outer reticle ring on Zodiac bodies (no floating text labels)
-        const bodyColor = getOrbitHex(orb.style);
+        const bodyColor = palette.hex;
         ctx.globalAlpha = 1 - dimBlend * 0.65;
         ctx.fillStyle = bodyColor;
         ctx.beginPath();
@@ -572,27 +589,24 @@ export function AstralCanvas({
       const renderStatic = () => {
         ctx.clearRect(0, 0, width, height);
         drawStars(0, 0, 0);
-        drawOrbits(0);
+        drawOrbits(0, 1 / 60);
       };
       staticRedrawRef.current = renderStatic;
       renderStatic();
 
-      const handleReducedResize = () => {
-        resize();
-        renderStatic();
-      };
       const handleReducedPointer = (event: PointerEvent) => {
         if (!finePointer) return;
         updatePolarCoords(event.clientX, event.clientY);
       };
 
-      window.addEventListener('resize', handleReducedResize);
+      window.addEventListener('resize', scheduleResize);
       window.addEventListener('pointermove', handleReducedPointer, { passive: true });
       return () => {
         staticRedrawRef.current = null;
         fontReadyCancelled = true;
+        if (resizeRafId) window.cancelAnimationFrame(resizeRafId);
         resizeObserver?.disconnect();
-        window.removeEventListener('resize', handleReducedResize);
+        window.removeEventListener('resize', scheduleResize);
         window.removeEventListener('pointermove', handleReducedPointer);
       };
     }
@@ -613,27 +627,45 @@ export function AstralCanvas({
       pointer.active = false;
     };
 
-    window.addEventListener('resize', resize);
+    const rootEl = document.documentElement;
+    window.addEventListener('resize', scheduleResize);
     window.addEventListener('pointermove', handlePointerMove, { passive: true });
-    document.addEventListener('pointerleave', handlePointerLeave);
+    window.addEventListener('blur', handlePointerLeave);
+    rootEl.addEventListener('pointerleave', handlePointerLeave);
 
     let rafId = 0;
     let pausedAt = 0;
     let accumulatedPause = 0;
     const start = performance.now();
+    let lastRenderTime = start;
+    // Cap desktop at 60fps for crisp pointer reticle & touch devices at 30fps to save battery
+    const minFrameMs = finePointer ? 15.2 : 32;
 
-    const frame = (now: number) => {
-      pointer.currentX += (pointer.targetX - pointer.currentX) * 0.048;
-      pointer.currentY += (pointer.targetY - pointer.currentY) * 0.048;
+    const renderFrame = (now: number, dtSec: number) => {
+      const pointerAlpha = expLerpFactor(0.048, dtSec);
+      pointer.currentX += (pointer.targetX - pointer.currentX) * pointerAlpha;
+      pointer.currentY += (pointer.targetY - pointer.currentY) * pointerAlpha;
 
       const elapsedSec = (now - start - accumulatedPause) / 1000;
 
       ctx.clearRect(0, 0, width, height);
       drawStars(elapsedSec, pointer.currentX, pointer.currentY);
-      drawOrbits(elapsedSec);
+      drawOrbits(elapsedSec, dtSec);
       drawCursorReticle();
+    };
 
+    // Draw initial frame synchronously on mount
+    renderFrame(start, 1 / 60);
+
+    const frame = (now: number) => {
       rafId = window.requestAnimationFrame(frame);
+
+      const elapsedSinceLast = now - lastRenderTime;
+      if (elapsedSinceLast < minFrameMs) return;
+
+      const dtSec = Math.min(0.1, elapsedSinceLast / 1000);
+      lastRenderTime = now;
+      renderFrame(now, dtSec);
     };
 
     const handleVisibility = () => {
@@ -649,6 +681,7 @@ export function AstralCanvas({
           accumulatedPause += now - pausedAt;
           pausedAt = 0;
         }
+        lastRenderTime = now;
         rafId = window.requestAnimationFrame(frame);
       }
     };
@@ -657,15 +690,18 @@ export function AstralCanvas({
     rafId = window.requestAnimationFrame(frame);
 
     return () => {
+      staticRedrawRef.current = null;
       fontReadyCancelled = true;
+      if (resizeRafId) window.cancelAnimationFrame(resizeRafId);
       resizeObserver?.disconnect();
       if (rafId) window.cancelAnimationFrame(rafId);
       document.removeEventListener('visibilitychange', handleVisibility);
-      window.removeEventListener('resize', resize);
+      window.removeEventListener('resize', scheduleResize);
       window.removeEventListener('pointermove', handlePointerMove);
-      document.removeEventListener('pointerleave', handlePointerLeave);
+      window.removeEventListener('blur', handlePointerLeave);
+      rootEl.removeEventListener('pointerleave', handlePointerLeave);
     };
-  }, [azRef, radRef, telemetryRef]);
+  }, [azRef, finePointer, mainRef, radRef, reducedMotion, sunAnchorRef, telemetryRef]);
 
   return (
     <canvas
