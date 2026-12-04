@@ -1,4 +1,11 @@
-import { useCallback, useEffect, useRef, type RefObject } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  type FocusEvent,
+  type PointerEvent as ReactPointerEvent,
+  type RefObject,
+} from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { PROFILE } from '../data/profile';
 import type { ActiveZodiac } from './AstralCanvas';
@@ -50,9 +57,10 @@ interface ZodiacBadgeProps {
   label: string;
   sign: string;
   active: boolean;
+  onPointerDown: (event: ReactPointerEvent<HTMLButtonElement>) => void;
   onMouseEnter: () => void;
   onMouseLeave: () => void;
-  onFocus: () => void;
+  onFocus: (event: FocusEvent<HTMLButtonElement>) => void;
   onBlur: () => void;
   onToggle: () => void;
 }
@@ -62,6 +70,7 @@ function ZodiacBadge({
   label,
   sign,
   active,
+  onPointerDown,
   onMouseEnter,
   onMouseLeave,
   onFocus,
@@ -72,48 +81,59 @@ function ZodiacBadge({
 
   return (
     <span className="relative inline-flex items-center justify-center">
-      <AnimatePresence>
-        {active && (
-          <motion.span
-            role="tooltip"
-            initial={{ opacity: 0, x: -5, y: 5 }}
-            animate={{ opacity: 1, x: 0, y: 0 }}
-            exit={{ opacity: 0, x: -3, y: 3 }}
-            transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
-            className="pointer-events-none absolute bottom-[calc(100%+12px)] left-[78%] z-30 flex items-start"
-          >
-            {/* 45° Blueprint Diagonal Leader Line & Anchor Square */}
-            <svg
-              aria-hidden="true"
-              viewBox="0 0 22 22"
-              className="mt-[7px] h-[1.45em] w-[1.45em] shrink-0"
+      {/* Outer static positioning wrapper keeps mobile centering isolated from motion transforms */}
+      <span className="pointer-events-none absolute bottom-[calc(100%+10px)] left-1/2 z-30 -translate-x-1/2 sm:bottom-[calc(100%+12px)] sm:left-[78%] sm:translate-x-0">
+        <AnimatePresence>
+          {active && (
+            <motion.span
+              role="tooltip"
+              initial={{ opacity: 0, y: 5 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: 3 }}
+              transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+              className="flex flex-col items-center sm:flex-row sm:items-start"
             >
-              <rect x="1" y="18.5" width="2.5" height="2.5" fill={accentColor} />
-              <polyline
-                points="2.25,19.75 15,7 22,7"
-                fill="none"
-                stroke={accentColor}
-                strokeWidth="1"
-              />
-            </svg>
-            <span
-              className="bp-callout -ml-px px-3 py-1 font-mono-tech tracking-[0.08em] whitespace-nowrap"
-              style={{
-                borderColor: accentColor,
-                color: accentColor,
-                fontSize: 'clamp(0.75rem, 0.24vw + 0.56rem, 0.92rem)',
-              }}
-            >
-              {label}
-            </span>
-          </motion.span>
-        )}
-      </AnimatePresence>
+              {/* Desktop (sm+): 45° Blueprint Diagonal Leader Line & Anchor Square */}
+              <svg
+                aria-hidden="true"
+                viewBox="0 0 22 22"
+                className="mt-[7px] hidden h-[1.45em] w-[1.45em] shrink-0 sm:block"
+              >
+                <rect x="1" y="18.5" width="2.5" height="2.5" fill={accentColor} />
+                <polyline
+                  points="2.25,19.75 15,7 22,7"
+                  fill="none"
+                  stroke={accentColor}
+                  strokeWidth="1"
+                />
+              </svg>
+
+              <span
+                className="bp-callout px-3 py-1 font-mono-tech tracking-[0.08em] whitespace-nowrap sm:-ml-px"
+                style={{
+                  borderColor: accentColor,
+                  color: accentColor,
+                  fontSize: 'clamp(0.75rem, 0.24vw + 0.56rem, 0.92rem)',
+                }}
+              >
+                {label}
+              </span>
+
+              {/* Mobile (< sm): Centered vertical short leader & anchor square */}
+              <span aria-hidden="true" className="flex flex-col items-center sm:hidden">
+                <span className="h-2.5 w-px" style={{ backgroundColor: accentColor }} />
+                <span className="h-[4px] w-[4px]" style={{ backgroundColor: accentColor }} />
+              </span>
+            </motion.span>
+          )}
+        </AnimatePresence>
+      </span>
 
       <button
         type="button"
         data-zodiac={id}
         data-active={active ? 'true' : 'false'}
+        onPointerDown={onPointerDown}
         onMouseEnter={onMouseEnter}
         onMouseLeave={onMouseLeave}
         onFocus={onFocus}
@@ -149,8 +169,13 @@ export function ZodiacFooter({
   radRef,
 }: ZodiacFooterProps) {
   const footerRef = useRef<HTMLElement>(null);
+  const lastPointerTypeRef = useRef<string>('mouse');
   const openTimerRef = useRef<number | null>(null);
   const closeTimerRef = useRef<number | null>(null);
+
+  const handlePointerDown = useCallback((event: ReactPointerEvent<HTMLButtonElement>) => {
+    lastPointerTypeRef.current = event.pointerType;
+  }, []);
 
   const clearTimers = useCallback(() => {
     if (openTimerRef.current !== null) {
@@ -165,6 +190,7 @@ export function ZodiacFooter({
 
   const scheduleOpen = useCallback(
     (target: Exclude<ActiveZodiac, null>) => {
+      if (lastPointerTypeRef.current === 'touch') return;
       clearTimers();
       openTimerRef.current = window.setTimeout(() => {
         onChange(target);
@@ -175,6 +201,7 @@ export function ZodiacFooter({
   );
 
   const scheduleClose = useCallback(() => {
+    if (lastPointerTypeRef.current === 'touch') return;
     clearTimers();
     closeTimerRef.current = window.setTimeout(() => {
       onChange(null);
@@ -182,8 +209,9 @@ export function ZodiacFooter({
     }, HOVER_CLOSE_DELAY_MS);
   }, [clearTimers, onChange]);
 
-  const openImmediately = useCallback(
-    (target: Exclude<ActiveZodiac, null>) => {
+  const openOnKeyboardFocus = useCallback(
+    (target: Exclude<ActiveZodiac, null>, event: FocusEvent<HTMLButtonElement>) => {
+      if (!event.currentTarget.matches(':focus-visible')) return;
       clearTimers();
       onChange(target);
     },
@@ -249,9 +277,10 @@ export function ZodiacFooter({
           sign={pisces.sign}
           label={pisces.label}
           active={active === 'pisces'}
+          onPointerDown={handlePointerDown}
           onMouseEnter={() => scheduleOpen('pisces')}
           onMouseLeave={scheduleClose}
-          onFocus={() => openImmediately('pisces')}
+          onFocus={(event) => openOnKeyboardFocus('pisces', event)}
           onBlur={closeImmediately}
           onToggle={() => toggleImmediately('pisces')}
         />
@@ -265,9 +294,10 @@ export function ZodiacFooter({
           sign={gemini.sign}
           label={gemini.label}
           active={active === 'gemini'}
+          onPointerDown={handlePointerDown}
           onMouseEnter={() => scheduleOpen('gemini')}
           onMouseLeave={scheduleClose}
-          onFocus={() => openImmediately('gemini')}
+          onFocus={(event) => openOnKeyboardFocus('gemini', event)}
           onBlur={closeImmediately}
           onToggle={() => toggleImmediately('gemini')}
         />

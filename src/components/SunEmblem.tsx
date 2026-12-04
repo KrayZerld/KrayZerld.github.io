@@ -1,4 +1,11 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type FocusEvent,
+  type PointerEvent as ReactPointerEvent,
+} from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { Check } from 'lucide-react';
 import sunEmblem from '../assets/sun-emblem.png';
@@ -16,6 +23,8 @@ export function SunEmblem({ alt, email }: SunEmblemProps) {
   const [copied, setCopied] = useState(false);
   const [rippleKey, setRippleKey] = useState(0);
 
+  const containerRef = useRef<HTMLDivElement>(null);
+  const lastPointerTypeRef = useRef<string>('mouse');
   const openTimerRef = useRef<number | null>(null);
   const closeTimerRef = useRef<number | null>(null);
   const copiedTimerRef = useRef<number | null>(null);
@@ -33,7 +42,19 @@ export function SunEmblem({ alt, email }: SunEmblemProps) {
     }
   }, []);
 
+  const clearCopiedTimer = useCallback(() => {
+    if (copiedTimerRef.current !== null) {
+      window.clearTimeout(copiedTimerRef.current);
+      copiedTimerRef.current = null;
+    }
+  }, []);
+
+  const handlePointerDown = useCallback((event: ReactPointerEvent<HTMLButtonElement>) => {
+    lastPointerTypeRef.current = event.pointerType;
+  }, []);
+
   const handleMouseEnter = useCallback(() => {
+    if (lastPointerTypeRef.current === 'touch') return;
     clearHoverTimers();
     openTimerRef.current = window.setTimeout(() => {
       setCalloutOpen(true);
@@ -42,6 +63,7 @@ export function SunEmblem({ alt, email }: SunEmblemProps) {
   }, [clearHoverTimers]);
 
   const handleMouseLeave = useCallback(() => {
+    if (lastPointerTypeRef.current === 'touch') return;
     clearHoverTimers();
     closeTimerRef.current = window.setTimeout(() => {
       setCalloutOpen(false);
@@ -49,10 +71,14 @@ export function SunEmblem({ alt, email }: SunEmblemProps) {
     }, HOVER_CLOSE_DELAY_MS);
   }, [clearHoverTimers]);
 
-  const handleFocus = useCallback(() => {
-    clearHoverTimers();
-    setCalloutOpen(true);
-  }, [clearHoverTimers]);
+  const handleFocus = useCallback(
+    (event: FocusEvent<HTMLButtonElement>) => {
+      if (!event.currentTarget.matches(':focus-visible')) return;
+      clearHoverTimers();
+      setCalloutOpen(true);
+    },
+    [clearHoverTimers],
+  );
 
   const handleBlur = useCallback(() => {
     clearHoverTimers();
@@ -61,6 +87,10 @@ export function SunEmblem({ alt, email }: SunEmblemProps) {
 
   const copyToClipboard = useCallback(async () => {
     clearHoverTimers();
+    if (lastPointerTypeRef.current === 'touch') {
+      setCalloutOpen(false);
+    }
+
     try {
       await navigator.clipboard.writeText(email);
     } catch {
@@ -77,26 +107,34 @@ export function SunEmblem({ alt, email }: SunEmblemProps) {
 
     setCopied(true);
     setRippleKey((k) => k + 1);
-    if (copiedTimerRef.current !== null) {
-      window.clearTimeout(copiedTimerRef.current);
-    }
+    clearCopiedTimer();
     copiedTimerRef.current = window.setTimeout(() => {
       setCopied(false);
       copiedTimerRef.current = null;
     }, 2000);
-  }, [clearHoverTimers, email]);
+  }, [clearCopiedTimer, clearHoverTimers, email]);
 
   useEffect(() => {
-    return () => {
-      clearHoverTimers();
-      if (copiedTimerRef.current !== null) {
-        window.clearTimeout(copiedTimerRef.current);
+    const handleOutside = (event: PointerEvent) => {
+      if (containerRef.current && !containerRef.current.contains(event.target as Node)) {
+        clearHoverTimers();
+        clearCopiedTimer();
+        setCalloutOpen(false);
+        setCopied(false);
       }
     };
-  }, [clearHoverTimers]);
+
+    document.addEventListener('pointerdown', handleOutside);
+    return () => {
+      document.removeEventListener('pointerdown', handleOutside);
+      clearHoverTimers();
+      clearCopiedTimer();
+    };
+  }, [clearCopiedTimer, clearHoverTimers]);
 
   return (
     <div
+      ref={containerRef}
       className="relative inline-flex items-center justify-center select-none"
       style={{
         width: 'clamp(138px, 18.5vmin, 272px)',
@@ -142,59 +180,67 @@ export function SunEmblem({ alt, email }: SunEmblemProps) {
         </g>
       </svg>
 
-      {/* Architectural 45° CAD Callout cleanly outside the upper-right compass ring */}
-      <AnimatePresence>
-        {showCallout && (
-          <motion.div
-            key={copied ? 'copied' : 'email'}
-            role="status"
-            aria-live="polite"
-            initial={{ opacity: 0, x: -6, y: 6 }}
-            animate={{ opacity: 1, x: 0, y: 0 }}
-            exit={{ opacity: 0, x: -4, y: 4 }}
-            transition={{
-              duration: copied ? 0.2 : 0.24,
-              ease: [0.22, 1, 0.36, 1],
-            }}
-            className="pointer-events-none absolute bottom-[114%] left-1/2 z-30 flex -translate-x-[30%] items-start sm:bottom-[112%] sm:left-[74%] sm:translate-x-0"
-          >
-            {/* 45° Blueprint Diagonal Leader Line & Anchor Square */}
-            <svg
-              aria-hidden="true"
-              viewBox="0 0 28 28"
-              className="mt-[9px] h-7 w-7 shrink-0"
-            >
-              <rect x="1.5" y="23.5" width="3" height="3" fill="var(--bp-sun)" />
-              <polyline
-                points="3,25 21,7 28,7"
-                fill="none"
-                stroke="var(--bp-sun)"
-                strokeWidth="1"
-              />
-            </svg>
-
-            <div
-              className="bp-callout -ml-px px-3.5 py-1.5 font-mono-tech tracking-[0.06em] whitespace-nowrap"
-              style={{
-                fontSize: 'clamp(0.75rem, 0.24vw + 0.58rem, 0.94rem)',
+      {/* Outer static positioning wrapper keeps CSS centering isolated from Framer Motion transforms */}
+      <div className="pointer-events-none absolute bottom-[118%] left-1/2 z-30 -translate-x-1/2 sm:bottom-[112%] sm:left-[74%] sm:translate-x-0">
+        <AnimatePresence>
+          {showCallout && (
+            <motion.div
+              key={copied ? 'copied' : 'email'}
+              role="status"
+              aria-live="polite"
+              initial={{ opacity: 0, y: 6 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: 4 }}
+              transition={{
+                duration: copied ? 0.2 : 0.24,
+                ease: [0.22, 1, 0.36, 1],
               }}
+              className="flex flex-col items-center sm:flex-row sm:items-start"
             >
-              {copied ? (
-                <span className="inline-flex items-center gap-1.5 text-[var(--bp-sun)]">
-                  <Check className="h-[1em] w-[1em] shrink-0" strokeWidth={2.2} />
-                  <span>COPIED</span>
-                  <span className="text-[var(--bp-ink-soft)]">{email}</span>
-                </span>
-              ) : (
-                <span className="text-[var(--bp-ink)]">
-                  <span className="text-[var(--bp-sun)]">MAIL // </span>
-                  {email}
-                </span>
-              )}
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+              {/* Desktop (sm+): 45° Blueprint Diagonal Leader Line & Anchor Square */}
+              <svg
+                aria-hidden="true"
+                viewBox="0 0 28 28"
+                className="mt-[9px] hidden h-7 w-7 shrink-0 sm:block"
+              >
+                <rect x="1.5" y="23.5" width="3" height="3" fill="var(--bp-sun)" />
+                <polyline
+                  points="3,25 21,7 28,7"
+                  fill="none"
+                  stroke="var(--bp-sun)"
+                  strokeWidth="1"
+                />
+              </svg>
+
+              <div
+                className="bp-callout max-w-[calc(100vw-3rem)] px-3.5 py-1.5 font-mono-tech tracking-[0.06em] whitespace-nowrap sm:-ml-px"
+                style={{
+                  fontSize: 'clamp(0.75rem, 0.24vw + 0.58rem, 0.94rem)',
+                }}
+              >
+                {copied ? (
+                  <span className="inline-flex items-center gap-1.5 text-[var(--bp-sun)]">
+                    <Check className="h-[1em] w-[1em] shrink-0" strokeWidth={2.2} />
+                    <span>COPIED</span>
+                    <span className="text-[var(--bp-ink-soft)]">{email}</span>
+                  </span>
+                ) : (
+                  <span className="text-[var(--bp-ink)]">
+                    <span className="text-[var(--bp-sun)]">MAIL // </span>
+                    {email}
+                  </span>
+                )}
+              </div>
+
+              {/* Mobile (< sm): Centered 12 o'clock vertical short leader & anchor square */}
+              <span aria-hidden="true" className="flex flex-col items-center sm:hidden">
+                <span className="h-3.5 w-px bg-[var(--bp-sun)]" />
+                <span className="h-1.5 w-1.5 bg-[var(--bp-sun)]" />
+              </span>
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </div>
 
       {/* Crisp expanding blueprint circle ripple on copy */}
       <AnimatePresence>
@@ -214,6 +260,7 @@ export function SunEmblem({ alt, email }: SunEmblemProps) {
       {/* Interactive Solar Emblem (click to copy email) */}
       <motion.button
         type="button"
+        onPointerDown={handlePointerDown}
         onClick={copyToClipboard}
         onMouseEnter={handleMouseEnter}
         onMouseLeave={handleMouseLeave}
