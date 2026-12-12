@@ -1,20 +1,14 @@
 import {
   memo,
-  useCallback,
   useEffect,
   useRef,
-  useState,
-  type FocusEvent,
-  type MouseEvent,
-  type PointerEvent as ReactPointerEvent,
   type RefObject,
 } from 'react';
 import { AnimatePresence, m } from 'motion/react';
 import { PROFILE } from '../data/profile';
-import { useHoverIntent } from '../hooks/useHoverIntent';
-import type { ActiveZodiac } from './AstralCanvas';
+import type { ActiveHighlight } from './AstralCanvas';
 
-type ZodiacId = Exclude<ActiveZodiac, null>;
+type BadgeId = Exclude<ActiveHighlight, null>;
 
 function PiscesIcon({ className }: { className?: string }) {
   return (
@@ -55,33 +49,21 @@ function GeminiIcon({ className }: { className?: string }) {
   );
 }
 
-interface ZodiacBadgeProps {
-  id: ZodiacId;
+interface FooterBadgeProps {
+  id: BadgeId;
   label: string;
   sign: string;
-  shown: boolean;
   locked: boolean;
-  onPointerDown: (event: ReactPointerEvent<HTMLButtonElement>) => void;
-  onPointerEnter: (event: ReactPointerEvent<HTMLButtonElement>) => void;
-  onPointerLeave: (event: ReactPointerEvent<HTMLButtonElement>) => void;
-  onFocus: (event: FocusEvent<HTMLButtonElement>) => void;
-  onBlur: () => void;
-  onClick: (event: MouseEvent<HTMLButtonElement>) => void;
+  onClick: () => void;
 }
 
-const ZodiacBadge = memo(function ZodiacBadge({
+const FooterBadge = memo(function FooterBadge({
   id,
   label,
   sign,
-  shown,
   locked,
-  onPointerDown,
-  onPointerEnter,
-  onPointerLeave,
-  onFocus,
-  onBlur,
   onClick,
-}: ZodiacBadgeProps) {
+}: FooterBadgeProps) {
   const accentColor = id === 'pisces' ? 'var(--color-bp-cyan)' : 'var(--color-bp-sun)';
   const tooltipId = `zodiac-tooltip-${id}`;
 
@@ -90,7 +72,7 @@ const ZodiacBadge = memo(function ZodiacBadge({
       {/* Outer static positioning wrapper keeps mobile centering isolated from motion transforms */}
       <span className="pointer-events-none absolute bottom-[calc(100%+10px)] left-1/2 z-30 -translate-x-1/2 sm:bottom-[calc(100%+12px)] sm:left-[78%] sm:translate-x-0">
         <AnimatePresence>
-          {shown && (
+          {locked && (
             <m.span
               id={tooltipId}
               role="tooltip"
@@ -137,20 +119,17 @@ const ZodiacBadge = memo(function ZodiacBadge({
 
       <button
         type="button"
-        data-zodiac={id}
-        data-active={shown ? 'true' : 'false'}
-        onPointerDown={onPointerDown}
-        onPointerEnter={onPointerEnter}
-        onPointerLeave={onPointerLeave}
-        onFocus={onFocus}
-        onBlur={onBlur}
+        data-zodiac={id === 'stars' ? undefined : id}
+        data-active={locked ? 'true' : 'false'}
         onClick={onClick}
         aria-label={sign}
         aria-pressed={locked}
-        aria-describedby={shown ? tooltipId : undefined}
-        className="bp-zodiac-btn focus-visible:ring-bp-sun inline-flex cursor-pointer items-center justify-center px-[0.6em] py-[0.38em] outline-none focus-visible:ring-1"
+        aria-describedby={locked ? tooltipId : undefined}
+        className={id === 'stars'
+          ? "cursor-pointer uppercase outline-none transition-colors focus-visible:ring-1 focus-visible:ring-bp-sun aria-pressed:text-bp-sun"
+          : "bp-zodiac-btn focus-visible:ring-bp-sun inline-flex cursor-pointer items-center justify-center px-[0.6em] py-[0.38em] outline-none focus-visible:ring-1"}
       >
-        {id === 'pisces' ? (
+        {id === 'stars' ? sign : id === 'pisces' ? (
           <PiscesIcon className="h-[1.18em] w-[1.18em]" />
         ) : (
           <GeminiIcon className="h-[1.18em] w-[1.18em]" />
@@ -161,83 +140,42 @@ const ZodiacBadge = memo(function ZodiacBadge({
 });
 
 interface ZodiacFooterProps {
-  onChange: (next: ActiveZodiac) => void;
+  active: ActiveHighlight;
+  onChange: (next: ActiveHighlight) => void;
   telemetryRef: RefObject<HTMLSpanElement | null>;
   azRef: RefObject<HTMLSpanElement | null>;
   radRef: RefObject<HTMLSpanElement | null>;
 }
 
 export function ZodiacFooter({
+  active,
   onChange,
   telemetryRef,
   azRef,
   radRef,
 }: ZodiacFooterProps) {
-  const footerRef = useRef<HTMLElement>(null);
-  const lastPointerTypeRef = useRef<string>('mouse');
-  const [lockedZodiac, setLockedZodiac] = useState<ActiveZodiac>(null);
-
-  const handleOutsideInteract = useCallback(() => {
-    setLockedZodiac(null);
-  }, []);
-
-  const {
-    hovered,
-    clearTimers,
-    clearHover,
-    handlePointerEnter,
-    handlePointerLeave,
-    handleFocus,
-    handleBlur,
-  } = useHoverIntent<ZodiacId>({
-    containerRef: footerRef,
-    onOutsideInteract: handleOutsideInteract,
-  });
-
-  const displayedZodiac: ActiveZodiac = hovered ?? lockedZodiac;
+  const badgesRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    onChange(displayedZodiac);
-  }, [displayedZodiac, onChange]);
+    if (!active) return;
+    const outside = (event: PointerEvent) => {
+      if (!badgesRef.current?.contains(event.target as Node)) onChange(null);
+    };
+    const dismiss = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') onChange(null);
+    };
+    document.addEventListener('pointerdown', outside);
+    document.addEventListener('keydown', dismiss);
+    return () => {
+      document.removeEventListener('pointerdown', outside);
+      document.removeEventListener('keydown', dismiss);
+    };
+  }, [active, onChange]);
 
-  const handlePointerDown = useCallback((event: ReactPointerEvent<HTMLButtonElement>) => {
-    lastPointerTypeRef.current = event.pointerType;
-  }, []);
-
-  const handleBadgePointerEnter = useCallback(
-    (event: ReactPointerEvent<HTMLButtonElement>) => {
-      const id = event.currentTarget.dataset.zodiac as ZodiacId | undefined;
-      if (id) handlePointerEnter(id, event);
-    },
-    [handlePointerEnter],
-  );
-
-  const handleBadgeFocus = useCallback(
-    (event: FocusEvent<HTMLButtonElement>) => {
-      const id = event.currentTarget.dataset.zodiac as ZodiacId | undefined;
-      if (id) handleFocus(id, event);
-    },
-    [handleFocus],
-  );
-
-  const handleBadgeClick = useCallback(
-    (event: MouseEvent<HTMLButtonElement>) => {
-      const id = event.currentTarget.dataset.zodiac as ZodiacId | undefined;
-      if (!id) return;
-      clearTimers();
-      if (lastPointerTypeRef.current === 'touch') {
-        clearHover();
-      }
-      setLockedZodiac((prev) => (prev === id ? null : id));
-    },
-    [clearHover, clearTimers],
-  );
-
-  const { prefix, connector, pisces, gemini } = PROFILE.footer;
+  const { powered, by, connector, pisces, gemini } = PROFILE.footer;
 
   return (
     <m.footer
-      ref={footerRef}
       initial={{ opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.75, delay: 0.36, ease: [0.22, 1, 0.36, 1] }}
@@ -249,38 +187,33 @@ export function ZodiacFooter({
         <span ref={telemetryRef} className="truncate" />
       </div>
 
-      {/* Bottom-Center: Powered By ♓ & ♊ (hover preview / click lock easter egg tooltips) */}
-      <div className="text-bp-ink-soft flex items-center justify-center gap-2 font-mono tracking-[0.12em] tabular-nums">
-        <span className="uppercase">{prefix}</span>
+      {/* Bottom-Center: Powered By ♓ & ♊ (click to lock easter egg tooltips) */}
+      <div ref={badgesRef} className="text-bp-ink-soft flex items-center justify-center gap-2 font-mono tracking-[0.12em] tabular-nums">
+        <FooterBadge
+          id="stars"
+          sign={powered.text}
+          label={powered.label}
+          locked={active === 'stars'}
+          onClick={() => onChange(active === 'stars' ? null : 'stars')}
+        />
+        <span className="uppercase">{by}</span>
 
-        <ZodiacBadge
+        <FooterBadge
           id="pisces"
           sign={pisces.sign}
           label={pisces.label}
-          shown={displayedZodiac === 'pisces'}
-          locked={lockedZodiac === 'pisces'}
-          onPointerDown={handlePointerDown}
-          onPointerEnter={handleBadgePointerEnter}
-          onPointerLeave={handlePointerLeave}
-          onFocus={handleBadgeFocus}
-          onBlur={handleBlur}
-          onClick={handleBadgeClick}
+          locked={active === 'pisces'}
+          onClick={() => onChange(active === 'pisces' ? null : 'pisces')}
         />
 
         <span className="font-editorial text-bp-ink-soft text-[1.15em] italic">{connector}</span>
 
-        <ZodiacBadge
+        <FooterBadge
           id="gemini"
           sign={gemini.sign}
           label={gemini.label}
-          shown={displayedZodiac === 'gemini'}
-          locked={lockedZodiac === 'gemini'}
-          onPointerDown={handlePointerDown}
-          onPointerEnter={handleBadgePointerEnter}
-          onPointerLeave={handlePointerLeave}
-          onFocus={handleBadgeFocus}
-          onBlur={handleBlur}
-          onClick={handleBadgeClick}
+          locked={active === 'gemini'}
+          onClick={() => onChange(active === 'gemini' ? null : 'gemini')}
         />
       </div>
 

@@ -93,14 +93,6 @@
     transform 220ms ease;
 }
 
-@media (hover: hover) and (pointer: fine) {
-  .bp-zodiac-btn:hover {
-    border-color: var(--color-bp-ink);
-    color: var(--color-bp-ink);
-    background: rgba(238, 243, 251, 0.08);
-  }
-}
-
 .bp-zodiac-btn[data-active="true"] {
   border-color: var(--color-bp-sun);
   color: var(--color-bp-sun);
@@ -130,5 +122,46 @@
 @media (prefers-reduced-motion: reduce) {
   .compass-ring {
     animation: none;
+  }
+}
+
+@media (min-width: 40rem) {
+  .mail-bubble:not([data-placement="center"]) {
+    bottom: 112%;
+    translate: none;
+
+    .mail-content { flex-direction: row; align-items: flex-start; }
+    .mail-leader { display: block; }
+    .mail-stem { display: none; }
+  }
+
+  .mail-bubble[data-placement="right"] { left: 74%; }
+  .mail-bubble[data-placement="left"] {
+    left: auto;
+    right: 74%;
+
+    .mail-content { flex-direction: row-reverse; }
+    .mail-leader { transform: scaleX(-1); }
+  }
+}
+
+.mail-bubble[data-below="true"] {
+  top: 118%;
+  bottom: auto;
+
+  .mail-content { flex-direction: column-reverse; }
+  .mail-stem { flex-direction: column-reverse; }
+}
+
+@media (min-width: 40rem) {
+  .mail-bubble[data-below="true"]:not([data-placement="center"]) {
+    top: 112%;
+
+    .mail-content { flex-direction: row; align-items: flex-end; }
+    .mail-leader { margin: 0 0 9px; scale: 1 -1; }
+  }
+
+  .mail-bubble[data-below="true"][data-placement="left"] .mail-content {
+    flex-direction: row-reverse;
   }
 }

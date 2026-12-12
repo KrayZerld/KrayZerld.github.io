@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 import { m } from 'motion/react';
 import { AstralBackdrop } from './components/AstralBackdrop';
-import { AstralCanvas, type ActiveZodiac } from './components/AstralCanvas';
+import { AstralCanvas, type ActiveHighlight } from './components/AstralCanvas';
 import { SunEmblem } from './components/SunEmblem';
 import { ZodiacFooter } from './components/ZodiacFooter';
 import { PROFILE } from './data/profile';
@@ -9,7 +9,7 @@ import { PROFILE } from './data/profile';
 const EASE = [0.22, 1, 0.36, 1] as const;
 
 export function App() {
-  const [activeZodiac, setActiveZodiac] = useState<ActiveZodiac>(null);
+  const [activeHighlight, setActiveHighlight] = useState<ActiveHighlight>(null);
   const mainRef = useRef<HTMLElement>(null);
   const sunAnchorRef = useRef<HTMLDivElement>(null);
   const telemetryRef = useRef<HTMLSpanElement>(null);
@@ -20,7 +20,7 @@ export function App() {
     <div className="relative flex min-h-dvh w-full flex-col justify-between overflow-hidden">
       <AstralBackdrop />
       <AstralCanvas
-        highlighted={activeZodiac}
+        highlighted={activeHighlight}
         mainRef={mainRef}
         sunAnchorRef={sunAnchorRef}
         telemetryRef={telemetryRef}
@@ -105,7 +105,8 @@ export function App() {
       </main>
 
       <ZodiacFooter
-        onChange={setActiveZodiac}
+        active={activeHighlight}
+        onChange={setActiveHighlight}
         telemetryRef={telemetryRef}
         azRef={azRef}
         radRef={radRef}
